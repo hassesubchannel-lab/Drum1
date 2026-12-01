@@ -1,0 +1,1713 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="なんでもドラム">
+<meta name="theme-color" content="#15171d">
+<title>なんでもドラム</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2315171d'/%3E%3Cellipse cx='32' cy='38' rx='20' ry='8' fill='none' stroke='%23f0a43a' stroke-width='4'/%3E%3Cpath d='M12 38v8c0 4 9 8 20 8s20-4 20-8v-8' fill='none' stroke='%23f0a43a' stroke-width='4'/%3E%3Cpath d='M20 10l10 20M44 10L34 30' stroke='%23e9e6df' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+/* 舞台の照明のような暗い面に、琥珀色の照明。パッドは楽器の種類ごとに色を分ける */
+:root {
+  --bg: #15171d; --panel: #1e2129; --panel2: #262a34; --line: #343946;
+  --fg: #ece8e0; --mute: #9a9fab; --accent: #f0a43a; --accent-ink: #1b1306;
+  --ok: #6cc68b; --warn: #e8b64c; --bad: #e46b5f;
+  --cym: #c9a24a; --hat: #8fb4c9; --tom: #c97a5a; --sn: #d8d2c4; --bd: #9b84c9;
+  --font: system-ui, -apple-system, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic UI", Meiryo, sans-serif;
+  --num: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.55 var(--font); -webkit-tap-highlight-color: transparent; overscroll-behavior: none; }
+button, select, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+[hidden] { display: none !important; }
+
+.app { min-height: 100%; display: flex; flex-direction: column; gap: 14px;
+  padding-top: max(12px, env(safe-area-inset-top, 0px)); padding-bottom: max(16px, env(safe-area-inset-bottom, 0px));
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  max-width: 1100px; margin: 0 auto; }
+
+header { display: flex; align-items: center; gap: 10px; }
+h1 { font-size: 19px; margin: 0; letter-spacing: .02em; font-weight: 800; display: flex; align-items: center; gap: 8px; }
+h1 svg { width: 26px; height: 26px; }
+.sp { flex: 1; }
+.chip { font-size: 12px; padding: 3px 10px; border-radius: 999px; background: var(--panel2); color: var(--mute); border: 1px solid var(--line); white-space: nowrap; }
+.chip.on { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 50%, var(--line)); }
+.chip.off { color: var(--warn); }
+.chip.learn { color: var(--accent); border-color: var(--accent); }
+.chip.warn { color: var(--bad); border-color: var(--bad); }
+.chip.ear, .chip.spk { color: var(--fg); }
+.iconbtn { background: var(--panel2); border: 1px solid var(--line); border-radius: 10px; width: 38px; height: 38px; display: grid; place-items: center; }
+.iconbtn svg { width: 20px; height: 20px; stroke: var(--fg); fill: none; stroke-width: 1.8; }
+
+.bar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.btn { background: var(--panel2); border: 1px solid var(--line); border-radius: 10px; padding: 8px 14px; font-weight: 600; }
+.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.btn.ghost { background: transparent; }
+.btn.danger { color: var(--bad); }
+.btn[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.count { color: var(--mute); font-size: 13px; }
+
+/* パッド */
+.pads { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+@media (min-width: 720px) { .pads { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; } }
+.pad { --c: var(--sn); --v: 1; position: relative; overflow: hidden; border-radius: 16px; min-height: 104px; padding: 12px 12px 10px;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--c) 16%, var(--panel)), var(--panel)); border: 1px solid color-mix(in srgb, var(--c) 35%, var(--line));
+  display: flex; flex-direction: column; gap: 2px; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+@media (min-width: 720px) { .pad { min-height: 150px; padding: 16px; } }
+.pad-crash, .pad-ride { --c: var(--cym); }
+.pad-hhc, .pad-hho { --c: var(--hat); }
+.pad-tom1, .pad-tom2 { --c: var(--tom); }
+.pad-snare { --c: var(--sn); }
+.pad-kick { --c: var(--bd); }
+.pad .dname { font-weight: 800; font-size: 16px; color: color-mix(in srgb, var(--c) 70%, var(--fg)); }
+.pad .obj { font-size: 13px; color: var(--fg); overflow-wrap: anywhere; }
+.pad.empty .obj { color: var(--mute); }
+.pad .key { position: absolute; right: 10px; top: 8px; font: 600 11px var(--num); color: var(--mute); border: 1px solid var(--line); border-radius: 5px; padding: 0 5px; display: none; }
+@media (hover: hover) and (pointer: fine) { .pad .key { display: block; } }
+.pad .reg { margin-top: auto; align-self: flex-start; position: relative; z-index: 2; font-size: 12px; padding: 4px 10px; border-radius: 8px; background: color-mix(in srgb, var(--bg) 55%, transparent); border: 1px solid var(--line); }
+.pad.empty .reg { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 700; }
+.pad .glow { position: absolute; inset: 0; background: radial-gradient(circle at 50% 45%, var(--c), transparent 70%); opacity: 0; pointer-events: none; }
+.pad.hit .glow { animation: glow .32s ease-out; }
+.pad.hit { animation: thump .12s ease-out; }
+@keyframes glow { 0% { opacity: calc(.85 * var(--v)); } 100% { opacity: 0; } }
+@keyframes thump { 0% { transform: scale(.975); } 100% { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .pad.hit { animation: none; } }
+
+/* 入力の大きさ */
+.meterbox { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
+.meter { position: relative; height: 10px; border-radius: 6px; background: var(--panel2); overflow: hidden; }
+.meter .lvl { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: linear-gradient(90deg, #5d8f6e, var(--ok) 60%, var(--warn) 85%, var(--bad)); transition: width .05s linear; }
+.meter .mark { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--fg); }
+.meter .mark.floor { background: var(--mute); opacity: .6; }
+.mlegend { display: flex; gap: 14px; font-size: 12px; color: var(--mute); flex-wrap: wrap; }
+.mlegend i { display: inline-block; width: 10px; height: 2px; vertical-align: middle; margin-right: 5px; background: var(--fg); }
+.mlegend i.f { background: var(--mute); }
+.last { font-size: 13px; min-height: 1.5em; }
+.last.ok { color: var(--fg); }
+.last.no { color: var(--mute); }
+
+/* 下の操作 */
+.controls { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+@media (min-width: 720px) { .controls { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); } }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.card h2 { margin: 0; font-size: 13px; color: var(--mute); font-weight: 700; letter-spacing: .06em; }
+.tempo { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.bpm { font: 700 30px var(--num); min-width: 3ch; text-align: center; font-variant-numeric: tabular-nums; }
+.bpmunit { color: var(--mute); font-size: 12px; margin-right: 6px; }
+.sq { width: 40px; height: 40px; border-radius: 10px; background: var(--panel2); border: 1px solid var(--line); font-size: 20px; line-height: 1; }
+input[type=range] { width: 100%; accent-color: var(--accent); }
+.beatdots { display: flex; gap: 8px; }
+.beatdots span { width: 14px; height: 14px; border-radius: 50%; background: var(--panel2); border: 1px solid var(--line); }
+.beatdots span.on { background: var(--fg); }
+.beatdots span.on.acc { background: var(--accent); border-color: var(--accent); }
+.row { display: grid; grid-template-columns: 7.5em minmax(0, 1fr) 3.5em; align-items: center; gap: 10px; font-size: 14px; }
+.row output { text-align: right; color: var(--mute); font-variant-numeric: tabular-nums; font-size: 13px; }
+select { background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; max-width: 100%; }
+
+/* 開始画面・シート */
+.cover { position: fixed; inset: 0; z-index: 30; background: var(--bg); display: grid; place-items: center; overflow: auto;
+  padding: max(20px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) max(20px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); }
+.startcard { max-width: 460px; width: 100%; display: flex; flex-direction: column; gap: 14px; }
+.startcard h2 { font-size: 30px; margin: 0; font-weight: 900; letter-spacing: .02em; }
+.startcard p { margin: 0; color: var(--mute); }
+.startcard ol { margin: 0; padding-left: 1.3em; display: flex; flex-direction: column; gap: 6px; }
+.startcard .btn.primary { padding: 14px; font-size: 17px; border-radius: 14px; }
+.err { color: var(--bad); font-size: 14px; min-height: 1em; }
+.sheet { position: fixed; inset: 0; z-index: 40; background: rgba(0, 0, 0, .55); display: flex; align-items: flex-end; justify-content: center; }
+@media (min-width: 720px) { .sheet { align-items: center; } }
+.sheet .body { width: 100%; max-width: 520px; max-height: 92vh; overflow: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 18px 18px 0 0;
+  padding: 18px max(16px, env(safe-area-inset-right, 0px)) max(18px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); display: flex; flex-direction: column; gap: 14px; }
+@media (min-width: 720px) { .sheet .body { border-radius: 18px; } }
+.sheet h3 { margin: 0; font-size: 18px; }
+.ldots { display: flex; gap: 12px; justify-content: center; padding: 6px 0; }
+.ldots span { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--line); }
+.ldots span.on { background: var(--accent); border-color: var(--accent); }
+.field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--mute); }
+.field input[type=text] { background: var(--panel2); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font-size: 16px; color: var(--fg); }
+.lresult { font-size: 14px; }
+.lresult.good { color: var(--ok); }
+.lresult.warn { color: var(--warn); }
+.lresult.bad { color: var(--bad); }
+.help { font-size: 13px; color: var(--mute); margin: 0; }
+.seg { display: flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.seg label { flex: 1; text-align: center; padding: 8px 4px; font-size: 14px; cursor: pointer; }
+.seg input { position: absolute; opacity: 0; pointer-events: none; }
+.seg label:has(input:checked) { background: var(--accent); color: var(--accent-ink); font-weight: 700; }
+.seg label:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: -2px; }
+.confirm { background: var(--panel2); border: 1px solid var(--bad); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+.toast { position: fixed; left: 50%; transform: translateX(-50%); top: max(14px, env(safe-area-inset-top, 0px)); z-index: 50; background: var(--fg); color: var(--bg); padding: 10px 16px; border-radius: 12px; font-size: 14px; max-width: calc(100% - 32px); box-shadow: 0 6px 24px rgba(0,0,0,.4); }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1><svg viewBox="0 0 64 64" aria-hidden="true"><ellipse cx="32" cy="38" rx="20" ry="8" fill="none" stroke="#f0a43a" stroke-width="4"/><path d="M12 38v8c0 4 9 8 20 8s20-4 20-8v-8" fill="none" stroke="#f0a43a" stroke-width="4"/><path d="M20 10l10 20M44 10L34 30" stroke="#ece8e0" stroke-width="4" stroke-linecap="round"/></svg>なんでもドラム</h1>
+    <span class="sp"></span>
+    <button id="settingsbtn" class="iconbtn" type="button" aria-label="設定"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+  </header>
+
+  <div class="bar">
+    <button id="pause" class="btn" type="button" aria-pressed="false">一時停止</button>
+    <button id="resume" class="btn primary" type="button" hidden>マイクを再開</button>
+    <span id="status" class="chip">停止中</span>
+    <span id="outchip" class="chip">出力: 未確認</span>
+    <span class="sp"></span>
+    <span class="count" id="count">0 / 8 登録</span>
+  </div>
+
+  <section class="pads" id="pads" aria-label="ドラム"></section>
+
+  <section class="meterbox" aria-label="マイクに入った音">
+    <div class="meter"><div class="lvl" id="lvl"></div><div class="mark floor" id="floor"></div><div class="mark" id="thr"></div></div>
+    <div class="mlegend"><span><i></i>これを超えると反応</span><span><i class="f"></i>部屋の静かさ</span></div>
+    <div class="last" id="last">叩いた音の判定がここに出ます</div>
+  </section>
+
+  <section class="controls">
+    <div class="card">
+      <h2>メトロノーム</h2>
+      <div class="tempo">
+        <button class="sq" id="bpmdown" type="button" aria-label="テンポを下げる">−</button>
+        <span class="bpm" id="bpm">100</span><span class="bpmunit">BPM</span>
+        <button class="sq" id="bpmup" type="button" aria-label="テンポを上げる">+</button>
+        <button class="btn ghost" id="tap" type="button">タップで合わせる</button>
+      </div>
+      <input type="range" id="bpmr" min="30" max="260" step="1" aria-label="テンポ">
+      <div class="tempo">
+        <label for="beats" class="help">拍子</label>
+        <select id="beats"><option value="2">2拍</option><option value="3">3拍</option><option value="4">4拍</option><option value="5">5拍</option><option value="6">6拍</option><option value="7">7拍</option></select>
+        <div class="beatdots" id="beatdots"></div>
+        <span class="sp"></span>
+        <button class="btn" id="metro" type="button" aria-pressed="false">メトロノーム 開始</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2>音量</h2>
+      <div class="row"><label for="dvol">ドラム</label><input type="range" id="dvol" min="0" max="1" step="0.01"><output id="dvolv"></output></div>
+      <div class="row"><label for="mvol">メトロノーム</label><input type="range" id="mvol" min="0" max="1" step="0.01"><output id="mvolv"></output></div>
+      <p class="help">本体の音量ボタンで全体の大きさが変わります。スピーカーで鳴らすときは、ドラムを小さめにすると誤作動が減ります。</p>
+    </div>
+  </section>
+</div>
+
+<div class="cover" id="start">
+  <div class="startcard">
+    <h2>なんでもドラム</h2>
+    <p>身の回りの物をスティックで叩くと、その物に割り当てたドラムの音が鳴ります。</p>
+    <ol>
+      <li>静かな場所で、スマホやパソコンを叩く物の近くに置きます。</li>
+      <li>ドラムごとに「登録」を押して、使う物を5回叩きます。</li>
+      <li>あとは叩くだけ。イヤホンかスピーカーかは自動で調べます。</li>
+    </ol>
+    <button class="btn primary" id="startbtn" type="button">マイクをオンにしてはじめる</button>
+    <div class="err" id="starterr"></div>
+    <p class="help">音は端末の中だけで処理し、録音を外に送ることはありません。登録した物もこの端末にだけ保存されます。</p>
+  </div>
+</div>
+
+<div class="sheet" id="learnsheet" hidden>
+  <div class="body" role="dialog" aria-modal="true" aria-labelledby="ltitle">
+    <h3 id="ltitle">登録</h3>
+    <label class="field">物の名前（なくても大丈夫）<input type="text" id="lname" maxlength="20" placeholder="例: 椅子、布団、コップ" autocomplete="off"></label>
+    <div class="ldots" id="ldots"></div>
+    <div class="meter"><div class="lvl" id="llvl"></div><div class="mark" id="lthr"></div></div>
+    <p class="help" id="lmsg"></p>
+    <div class="lresult" id="lresult"></div>
+    <div class="bar">
+      <button class="btn primary" id="lsave" type="button" hidden>保存する</button>
+      <button class="btn" id="lretry" type="button" hidden>やり直す</button>
+      <span class="sp"></span>
+      <button class="btn ghost danger" id="ldelete" type="button">登録を消す</button>
+      <button class="btn ghost" id="lcancel" type="button">閉じる</button>
+    </div>
+  </div>
+</div>
+
+<div class="sheet" id="settings" hidden>
+  <div class="body" role="dialog" aria-modal="true" aria-labelledby="stitle">
+    <h3 id="stitle">設定</h3>
+    <div class="field">出力
+      <div class="seg">
+        <label><input type="radio" name="outmode" value="auto">自動</label>
+        <label><input type="radio" name="outmode" value="ear">イヤホン</label>
+        <label><input type="radio" name="outmode" value="spk">スピーカー</label>
+      </div>
+    </div>
+    <p class="help" id="outdesc">はじめると、短い確認音を鳴らしてイヤホンかスピーカーかを調べます。</p>
+    <p class="help" id="latency"></p>
+    <div><button class="btn" id="recheck" type="button">出力をもう一度調べる</button></div>
+    <div class="row"><label for="sens">反応のしやすさ</label><input type="range" id="sens" min="0" max="1" step="0.05"><output id="sensv"></output></div>
+    <p class="help">小さな音にも反応させたいときは高く、生活音で鳴ってしまうときは低くします。</p>
+    <div class="row"><label for="strict">聞き分け</label><input type="range" id="strict" min="0.6" max="1.6" step="0.05"><output id="strictv"></output></div>
+    <p class="help">登録した物を叩いても鳴らないときはゆるく、違う音で鳴ってしまうときは厳しくします。</p>
+    <label class="field">マイク<select id="mic"></select></label>
+    <p class="help">使用中: <span id="micname">未接続</span>。AirPodsなどをつないでいても、本体のマイクを選ぶと叩いた音をよく拾えます。</p>
+    <div><button class="btn ghost danger" id="wipe" type="button">登録を全部消す</button></div>
+    <div class="confirm" id="wipeconfirm" hidden>
+      <span>登録した8つまでの物を全部消します。元には戻せません。</span>
+      <div class="bar"><button class="btn danger" id="wipeyes" type="button">全部消す</button><button class="btn" id="wipeno" type="button">やめる</button></div>
+    </div>
+    <div class="bar"><span class="sp"></span><button class="btn primary" id="settingsclose" type="button">閉じる</button></div>
+  </div>
+</div>
+
+<div class="toast" id="toast" hidden></div>
+
+<script type="text/plain" id="core-src">// なんでもドラム: 音の処理の中心（AudioWorklet とテストの両方で使う）
+// 外部ライブラリなし。sr はサンプリング周波数。
+
+var ND = (function () {
+  'use strict';
+
+  // 並び順 = 画面のパッドの順
+  var DRUMS = [
+    { key: 'crash', name: 'クラッシュ', short: 'CR', level: 0.62 },
+    { key: 'ride', name: 'ライド', short: 'RD', level: 0.55 },
+    { key: 'hhc', name: 'ハイハット（閉）', short: 'HH', level: 0.6 },
+    { key: 'hho', name: 'ハイハット（開）', short: 'OH', level: 0.55 },
+    { key: 'tom1', name: 'ハイタム', short: 'T1', level: 0.85 },
+    { key: 'tom2', name: 'フロアタム', short: 'T2', level: 0.9 },
+    { key: 'snare', name: 'スネア', short: 'SN', level: 0.85 },
+    { key: 'kick', name: 'バスドラム', short: 'BD', level: 1.0 }
+  ];
+
+  // ---------- 乱数・フィルター ----------
+  function rng(seed) {
+    var s = (seed >>> 0) || 1;
+    return function () {
+      s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0;
+      return s / 4294967296 * 2 - 1;
+    };
+  }
+
+  function biq(type, f, q, sr) {
+    var w = 2 * Math.PI * Math.min(f, sr * 0.45) / sr, c = Math.cos(w), s = Math.sin(w), a = s / (2 * q);
+    var b0, b1, b2, a0 = 1 + a, a1 = -2 * c, a2 = 1 - a;
+    if (type === 'lp') { b0 = (1 - c) / 2; b1 = 1 - c; b2 = (1 - c) / 2; }
+    else if (type === 'hp') { b0 = (1 + c) / 2; b1 = -(1 + c); b2 = (1 + c) / 2; }
+    else { b0 = a; b1 = 0; b2 = -a; } // bp
+    return [b0 / a0, b1 / a0, b2 / a0, a1 / a0, a2 / a0];
+  }
+
+  function filt(x, co) {
+    var x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+    for (var i = 0; i < x.length; i++) {
+      var v = x[i], y = co[0] * v + co[1] * x1 + co[2] * x2 - co[3] * y1 - co[4] * y2;
+      x2 = x1; x1 = v; y2 = y1; y1 = y; x[i] = y;
+    }
+    return x;
+  }
+
+  // 808風の金属音（矩形波6本）
+  var METAL = [205.3, 304.4, 369.6, 522.7, 540.0, 800.0];
+  function metal(n, sr, scale, seed) {
+    var out = new Float32Array(n), r = rng(seed);
+    for (var k = 0; k < METAL.length; k++) {
+      var f = METAL[k] * scale, ph = (r() + 1) * Math.PI;
+      for (var i = 0; i < n; i++) { ph += 2 * Math.PI * f / sr; out[i] += Math.sin(ph) > 0 ? 1 : -1; }
+    }
+    for (var j = 0; j < n; j++) out[j] /= METAL.length;
+    return out;
+  }
+
+  function noise(n, seed) {
+    var r = rng(seed), o = new Float32Array(n);
+    for (var i = 0; i < n; i++) o[i] = r();
+    return o;
+  }
+
+  function normalize(x, peak) {
+    var m = 0;
+    for (var i = 0; i < x.length; i++) { var a = Math.abs(x[i]); if (a > m) m = a; }
+    if (m > 0) { var g = peak / m; for (var j = 0; j < x.length; j++) x[j] *= g; }
+    // 終わりを滑らかに
+    var fade = Math.min(x.length, 256);
+    for (var k = 0; k < fade; k++) x[x.length - 1 - k] *= k / fade;
+    return x;
+  }
+
+  // ---------- ドラム音の合成 ----------
+  // hard: 0=弱く叩いた音色, 1=強く叩いた音色
+  function synth(key, sr, hard) {
+    var n, i, t, out;
+    var soft = 1 - hard;
+    if (key === 'kick') {
+      n = Math.round(sr * 0.65); out = new Float32Array(n);
+      var ph = 0, ph2 = 0;
+      var click = filt(noise(n, 11), biq('hp', 1500, 0.7, sr));
+      for (i = 0; i < n; i++) {
+        t = i / sr;
+        var f = 47 + (80 + 70 * hard) * Math.exp(-t / 0.032);
+        ph += 2 * Math.PI * f / sr; ph2 += 2 * Math.PI * f * 1.58 / sr;
+        var att = t < 0.0015 ? t / 0.0015 : 1;
+        var body = Math.sin(ph) * Math.exp(-t / 0.3) * att + Math.sin(ph2) * Math.exp(-t / 0.045) * 0.18;
+        var cl = click[i] * Math.exp(-t / 0.0022) * (0.25 + 0.5 * hard);
+        out[i] = Math.tanh((body + cl) * 1.6);
+      }
+      return normalize(out, 0.95);
+    }
+    if (key === 'snare') {
+      n = Math.round(sr * 0.5); out = new Float32Array(n);
+      var nz = filt(filt(noise(n, 22), biq('hp', 900, 0.7, sr)), biq('lp', 5500 + 7000 * hard, 0.7, sr));
+      var nz2 = filt(noise(n, 23), biq('bp', 2600, 1.2, sr));
+      var p1 = 0, p2 = 0;
+      for (i = 0; i < n; i++) {
+        t = i / sr;
+        var bend = 1 + 0.12 * Math.exp(-t / 0.008);
+        p1 += 2 * Math.PI * 182 * bend / sr; p2 += 2 * Math.PI * 331 * bend / sr;
+        var tone = Math.sin(p1) * Math.exp(-t / 0.07) * 0.6 + Math.sin(p2) * Math.exp(-t / 0.045) * 0.35;
+        var wires = (nz[i] * 0.8 + nz2[i] * 0.5) * (Math.exp(-t / 0.13) * 0.8 + Math.exp(-t / 0.02) * 0.6 * hard);
+        out[i] = tone * (0.75 + 0.2 * soft) + wires * (0.7 + 0.35 * hard);
+      }
+      return normalize(out, 0.95);
+    }
+    if (key === 'tom1' || key === 'tom2') {
+      var hi = key === 'tom1';
+      var f0 = hi ? 196 : 104, dec = hi ? 0.38 : 0.6;
+      n = Math.round(sr * (hi ? 0.8 : 1.1)); out = new Float32Array(n);
+      var at = filt(noise(n, hi ? 31 : 32), biq('bp', hi ? 1800 : 1100, 0.9, sr));
+      var q1 = 0, q2 = 0;
+      for (i = 0; i < n; i++) {
+        t = i / sr;
+        var fb = f0 * (1 + (0.18 + 0.12 * hard) * Math.exp(-t / 0.05));
+        q1 += 2 * Math.PI * fb / sr; q2 += 2 * Math.PI * fb * 1.6 / sr;
+        out[i] = Math.sin(q1) * Math.exp(-t / dec) + Math.sin(q2) * Math.exp(-t / (dec * 0.3)) * 0.22 +
+          at[i] * Math.exp(-t / 0.01) * (0.2 + 0.5 * hard);
+        out[i] = Math.tanh(out[i] * 1.3);
+      }
+      return normalize(out, 0.95);
+    }
+    if (key === 'hhc' || key === 'hho') {
+      var open = key === 'hho';
+      n = Math.round(sr * (open ? 0.95 : 0.16)); out = metal(n, sr, 1.0, open ? 41 : 42);
+      var hn = noise(n, open ? 43 : 44);
+      for (i = 0; i < n; i++) out[i] = out[i] * 0.7 + hn[i] * 0.3;
+      filt(out, biq('bp', 10000, 0.8, sr)); filt(out, biq('hp', 6500 - 1500 * hard, 0.7, sr));
+      for (i = 0; i < n; i++) {
+        t = i / sr;
+        var env = open ? (Math.exp(-t / 0.28) * 0.85 + Math.exp(-t / 0.01) * 0.3) : (Math.exp(-t / 0.022) + Math.exp(-t / 0.004) * 0.4 * hard);
+        out[i] *= env;
+      }
+      return normalize(out, 0.9);
+    }
+    if (key === 'crash') {
+      n = Math.round(sr * 2.6); out = metal(n, sr, 1.45, 51);
+      var cn = noise(n, 52), m2 = metal(n, sr, 2.1, 53);
+      for (i = 0; i < n; i++) out[i] = out[i] * 0.45 + m2[i] * 0.3 + cn[i] * 0.45;
+      filt(out, biq('hp', 3000 - 800 * hard, 0.6, sr)); filt(out, biq('lp', 13000, 0.6, sr));
+      for (i = 0; i < n; i++) {
+        t = i / sr;
+        var ce = Math.exp(-t / 0.75) * 0.8 + Math.exp(-t / 0.06) * (0.5 + 0.4 * hard);
+        var sw = 1 + 0.12 * Math.sin(2 * Math.PI * 5.3 * t) * Math.exp(-t / 0.6);
+        out[i] *= ce * sw * (t < 0.001 ? t / 0.001 : 1);
+      }
+      return normalize(out, 0.9);
+    }
+    if (key === 'ride') {
+      n = Math.round(sr * 3.0); out = metal(n, sr, 1.9, 61);
+      var rn = noise(n, 62);
+      for (i = 0; i < n; i++) out[i] = out[i] * 0.4 + rn[i] * 0.25;
+      filt(out, biq('hp', 4500, 0.7, sr));
+      var bell = [612, 1328, 1847, 2774, 3530], bph = [0, 0, 0, 0, 0];
+      var ping = filt(noise(n, 63), biq('bp', 5200, 2, sr));
+      for (i = 0; i < n; i++) {
+        t = i / sr;
+        var b = 0;
+        for (var k = 0; k < bell.length; k++) { bph[k] += 2 * Math.PI * bell[k] / sr; b += Math.sin(bph[k]) / (k + 1.5); }
+        out[i] = out[i] * Math.exp(-t / 1.1) * 0.7 + b * Math.exp(-t / 0.9) * 0.22 + ping[i] * Math.exp(-t / 0.005) * (0.4 + 0.6 * hard);
+      }
+      return normalize(out, 0.85);
+    }
+    return new Float32Array(1);
+  }
+
+  function clickSound(sr, accent) {
+    var n = Math.round(sr * 0.04), o = new Float32Array(n), f = accent ? 1760 : 1175;
+    for (var i = 0; i < n; i++) { var t = i / sr; o[i] = Math.sin(2 * Math.PI * f * t) * Math.exp(-t / 0.008); }
+    return o;
+  }
+
+  // 出力判定用の確認音（1→4kHzの上昇音）
+  function chirp(sr) {
+    var dur = 0.16, n = Math.round(sr * dur), o = new Float32Array(n), ph = 0;
+    for (var i = 0; i < n; i++) {
+      var t = i / sr, f = 1000 + 3000 * (t / dur);
+      ph += 2 * Math.PI * f / sr;
+      o[i] = Math.sin(ph) * Math.sin(Math.PI * i / n);
+    }
+    return o;
+  }
+
+  // ---------- FFT と特徴 ----------
+  function FFT(N) {
+    this.N = N; this.cos = new Float64Array(N / 2); this.sin = new Float64Array(N / 2);
+    for (var i = 0; i < N / 2; i++) { this.cos[i] = Math.cos(2 * Math.PI * i / N); this.sin[i] = -Math.sin(2 * Math.PI * i / N); }
+    this.rev = new Uint32Array(N);
+    var bits = Math.round(Math.log2(N));
+    for (var j = 0; j < N; j++) { var r = 0; for (var b = 0; b < bits; b++) r |= ((j >> b) & 1) << (bits - 1 - b); this.rev[j] = r; }
+    this.re = new Float64Array(N); this.im = new Float64Array(N);
+  }
+  FFT.prototype.power = function (x, out) { // x: 長さN以下
+    var N = this.N, re = this.re, im = this.im, i;
+    for (i = 0; i < N; i++) { re[this.rev[i]] = i < x.length ? x[i] : 0; im[i] = 0; }
+    for (var size = 2; size <= N; size <<= 1) {
+      var half = size >> 1, step = N / size;
+      for (var st = 0; st < N; st += size) {
+        for (var k = 0; k < half; k++) {
+          var c = this.cos[k * step], s = this.sin[k * step];
+          var a = st + k, b = a + half;
+          var tr = re[b] * c - im[b] * s, ti = re[b] * s + im[b] * c;
+          re[b] = re[a] - tr; im[b] = im[a] - ti; re[a] += tr; im[a] += ti;
+        }
+      }
+    }
+    for (i = 0; i <= N / 2; i++) out[i] = re[i] * re[i] + im[i] * im[i];
+    return out;
+  };
+
+  var NB = 24, NT = 4;
+  function Features(sr) {
+    this.sr = sr;
+    this.W = Math.round(sr * 0.0134);          // 解析する長さ（約13ms）
+    var N = 256; while (N < this.W) N <<= 1;
+    if (N < 1024) N = 1024;
+    this.N = N; this.fft = new FFT(N);
+    this.win = new Float32Array(this.W);
+    for (var i = 0; i < this.W; i++) this.win[i] = 0.5 - 0.5 * Math.cos(2 * Math.PI * (i + 0.5) / this.W);
+    this.buf = new Float32Array(this.W); this.pw = new Float64Array(N / 2 + 1);
+    var lo = 60, hi = Math.min(15000, sr * 0.47);
+    this.edges = [];
+    for (var b = 0; b <= NB; b++) this.edges.push(lo * Math.pow(hi / lo, b / NB));
+    this.dim = NB + NT;
+  }
+  Features.prototype.compute = function (x) { // x: 長さW
+    var W = this.W, i, b;
+    for (i = 0; i < W; i++) this.buf[i] = x[i] * this.win[i];
+    var pw = this.fft.power(this.buf, this.pw), df = this.sr / this.N;
+    var f = new Float32Array(this.dim), mean = 0;
+    for (b = 0; b < NB; b++) {
+      var lo = this.edges[b], hi = this.edges[b + 1], e = 0, cnt = 0;
+      var k0 = Math.ceil(lo / df), k1 = Math.floor(hi / df);
+      for (var k = k0; k <= k1 && k < pw.length; k++) { e += pw[k]; cnt++; }
+      if (!cnt) { var kc = Math.round(Math.sqrt(lo * hi) / df); e = pw[Math.min(kc, pw.length - 1)]; cnt = 1; }
+      f[b] = 10 * Math.log10(e / cnt + 1e-14) / 10;
+      mean += f[b];
+    }
+    mean /= NB;
+    for (b = 0; b < NB; b++) f[b] -= mean;
+    // 時間の形（4分割の強さ、いちばん強い所との差）
+    var q = Math.floor(W / NT), mx = -1e9, tv = [];
+    for (var s = 0; s < NT; s++) {
+      var acc = 0;
+      for (i = s * q; i < (s + 1) * q; i++) acc += x[i] * x[i];
+      var db = 10 * Math.log10(acc / q + 1e-14);
+      tv.push(db); if (db > mx) mx = db;
+    }
+    for (s = 0; s < NT; s++) f[NB + s] = Math.max(-3, (tv[s] - mx) / 10) * 0.8;
+    return f;
+  };
+
+  function dist(a, b) {
+    var s = 0;
+    for (var i = 0; i < a.length; i++) { var d = a[i] - b[i]; s += d * d; }
+    return Math.sqrt(s / a.length);
+  }
+
+  // ---------- 聞き分け ----------
+  // classes: [{drum, feats:[Float32Array], peaks:[number]}]
+  function prepareClass(c) {
+    var n = c.feats.length, nn = [];
+    for (var i = 0; i < n; i++) {
+      var m = 1e9;
+      for (var j = 0; j < n; j++) if (i !== j) m = Math.min(m, dist(c.feats[i], c.feats[j]));
+      if (n > 1) nn.push(m);
+    }
+    var spread = nn.length ? nn.reduce(function (a, b) { return a + b; }, 0) / nn.length : 0.15;
+    c.radius = Math.min(1.0, Math.max(0.35, 2.6 * spread + 0.15));
+    var ps = c.peaks.slice().sort(function (a, b) { return a - b; });
+    c.refPeak = ps[Math.floor(ps.length / 2)] || 0.1;
+    c.minPeak = ps[0] || 0.05;
+    return c;
+  }
+
+  // strict: 1=標準, 小さいほど厳しい
+  function classify(classes, f, peak, strict, gateFrac) {
+    var best = -1, d1 = 1e9, d2 = 1e9;
+    for (var i = 0; i < classes.length; i++) {
+      var c = classes[i], d = 1e9;
+      for (var j = 0; j < c.feats.length; j++) d = Math.min(d, dist(f, c.feats[j]));
+      if (d < d1) { d2 = d1; d1 = d; best = i; } else if (d < d2) d2 = d;
+    }
+    if (best < 0) return { ok: false, reason: 'none' };
+    var c0 = classes[best];
+    var lim = c0.radius * strict;
+    var sim = Math.max(0, Math.min(1, 1 - d1 / (lim * 1.6)));
+    if (d1 > lim) return { ok: false, reason: 'far', cls: best, d: d1, lim: lim, sim: sim };
+    if (peak < c0.minPeak * gateFrac) return { ok: false, reason: 'quiet', cls: best, d: d1, lim: lim, sim: sim };
+    var v = 0.75 * Math.pow(peak / c0.refPeak, 0.6);
+    v = Math.max(0.12, Math.min(1, v));
+    return { ok: true, cls: best, drum: c0.drum, d: d1, lim: lim, sim: sim, vel: v };
+  }
+
+  // 2つの物の音がどれくらい近いか（登録時の注意用）
+  function closeness(a, b) {
+    var m = 1e9;
+    for (var i = 0; i < a.feats.length; i++) for (var j = 0; j < b.feats.length; j++) m = Math.min(m, dist(a.feats[i], b.feats[j]));
+    return m / Math.max(a.radius, b.radius); // 1未満なら混ざりやすい
+  }
+
+  // ---------- 叩いた瞬間の検出 ----------
+  // e: 音の大きさ（すぐ上がり、約8msで下がる）
+  // hold: 直前までの大きさ（約70msで下がる）。鳴り続けている音で何度も反応しないよう、これの jump 倍を超えた時だけ反応する
+  // floor: 部屋の静かさ。直近3秒の中で一番静かだった0.1秒の大きさ
+  function Detector(sr) {
+    this.sr = sr; this.SUB = 32;
+    this.feat = new Features(sr);
+    this.W = this.feat.W; this.PRE = 48;
+    this.RN = 8192; this.ring = new Float32Array(this.RN); this.pos = 0;
+    this.hpX = 0; this.hpY = 0; this.hpA = Math.exp(-2 * Math.PI * 40 / sr);
+    this.e = 0; this.rel = Math.exp(-1 / (0.008 * sr));
+    this.hold = 0; this.holdRel = Math.exp(-this.SUB / (0.07 * sr));
+    this.jump = 1.8; this.hh = [0, 0, 0, 0, 0, 0]; // 約4ms前の大きさと比べる（低い音はゆっくり立ち上がるため）
+    this.bucketLen = Math.round(0.1 * sr / this.SUB); this.bAcc = 0; this.bN = 0; this.buckets = [];
+    this.floor = 0.002; this.cool = 0;
+    this.refr = Math.round(sr * 0.05);
+    this.ratio = 8; this.absMin = 0.004;
+    this.pending = [];
+    this.lastThr = 0; this.maxEnv = 0;
+    // 鳴り続けている物の上から叩いた時用: 音色の変化（スペクトルの増え方）でも見る
+    this.FN = 256; this.ffs = new FFT(this.FN); this.fpw = new Float64Array(this.FN / 2 + 1); this.fbuf = new Float32Array(this.FN);
+    this.fwin = new Float32Array(this.FN);
+    for (var i = 0; i < this.FN; i++) this.fwin[i] = 0.5 - 0.5 * Math.cos(2 * Math.PI * (i + 0.5) / this.FN);
+    this.fBands = []; var lo = 180, hi = Math.min(14000, sr * 0.46), NBF = 10;
+    for (var b = 0; b <= NBF; b++) this.fBands.push(Math.round(lo * Math.pow(hi / lo, b / NBF) / (sr / this.FN)));
+    this.fPrev1 = new Float32Array(NBF).fill(-200); this.fPrev2 = new Float32Array(NBF).fill(-200);
+    this.fluxThr = 3.5; this.recentMax = [0, 0, 0, 0]; this.lastFlux = 0;
+  }
+  Detector.prototype.flux = function () {
+    var FN = this.FN, i, b;
+    for (i = 0; i < FN; i++) this.fbuf[i] = this.ring[(this.pos - FN + i + this.RN) % this.RN] * this.fwin[i];
+    var pw = this.ffs.power(this.fbuf, this.fpw), NBF = this.fBands.length - 1, fl = 0, Ls = this.fL || (this.fL = new Float32Array(NBF)), mx = -300;
+    for (b = 0; b < NBF; b++) {
+      var e = 0, k0 = this.fBands[b], k1 = Math.max(k0, this.fBands[b + 1] - 1);
+      for (var k = k0; k <= k1; k++) e += pw[k];
+      Ls[b] = 10 * Math.log10(e / (k1 - k0 + 1) + 1e-12);
+      if (Ls[b] > mx) mx = Ls[b];
+    }
+    for (b = 0; b < NBF; b++) {
+      var L = Ls[b], ref = Math.max(this.fPrev1[b], this.fPrev2[b], mx - 30);
+      var d = L - ref; if (d > 0) fl += Math.min(d, 30);
+      this.fPrev2[b] = this.fPrev1[b]; this.fPrev1[b] = L;
+    }
+    return fl / NBF;
+  };
+  // 直近256サンプルの中で、急に大きくなった所の位置
+  Detector.prototype.attackPos = function () {
+    var C = 16, nC = this.FN / C, m = [], k, best = 0, bi = nC - 1;
+    for (k = 0; k < nC; k++) {
+      var mx = 0;
+      for (var j = 0; j < C; j++) { var v = Math.abs(this.ring[(this.pos - this.FN + k * C + j + this.RN) % this.RN]); if (v > mx) mx = v; }
+      m.push(mx);
+    }
+    for (k = 2; k < nC; k++) { var r = m[k] / (Math.max(m[k - 1], m[k - 2]) + 1e-9); if (r > best) { best = r; bi = k; } }
+    return this.pos - this.FN + bi * C;
+  };
+  Detector.prototype.process = function (input, echoThr, onWindow) {
+    var n = input.length, SUB = this.SUB;
+    for (var i0 = 0; i0 < n; i0 += SUB) {
+      var subMax = 0;
+      for (var i = i0; i < i0 + SUB && i < n; i++) {
+        var x = input[i];
+        var y = this.hpA * (this.hpY + x - this.hpX); this.hpX = x; this.hpY = y;
+        this.ring[this.pos % this.RN] = y; this.pos++;
+        var a = y < 0 ? -y : y;
+        this.e = a > this.e ? a : this.e * this.rel;
+        if (this.e > subMax) subMax = this.e;
+      }
+      // 部屋の静かさ
+      this.bAcc += subMax; this.bN++;
+      if (this.bN >= this.bucketLen) {
+        this.buckets.push(this.bAcc / this.bN); this.bAcc = 0; this.bN = 0;
+        if (this.buckets.length > 30) this.buckets.shift();
+        var mn = 1e9; for (var b = 0; b < this.buckets.length; b++) if (this.buckets[b] < mn) mn = this.buckets[b];
+        this.floor = Math.max(0.00005, mn);
+      }
+      var et = echoThr ? echoThr(this.pos) : 0;
+      var thr = Math.max(this.floor * this.ratio, this.absMin, et, this.hh[0] * this.jump);
+      this.lastThr = thr; if (subMax > this.maxEnv) this.maxEnv = subMax;
+      this.recentMax.shift(); this.recentMax.push(subMax);
+      var fluxOn = false;
+      if (this.pos % 128 === 0 && this.pos >= this.FN) {
+        var fx = this.flux(); this.lastFlux = fx;
+        var lvlThr = Math.max(this.floor * this.ratio, this.absMin, et);
+        var rm = Math.max.apply(null, this.recentMax);
+        fluxOn = fx > this.fluxThr && rm > lvlThr && rm > this.hh[0] * 0.9;
+      }
+      if (this.cool > 0) this.cool -= SUB;
+      else if (subMax > thr) {
+        this.pending.push(this.pos - SUB - this.PRE);
+        this.cool = this.refr;
+      } else if (fluxOn) {
+        this.pending.push(this.attackPos() - this.PRE + 16);
+        this.cool = this.refr;
+      }
+      this.hold = Math.max(subMax, this.hold * this.holdRel);
+      this.hh.shift(); this.hh.push(this.hold);
+    }
+    while (this.pending.length && this.pos >= this.pending[0] + this.W) {
+      var st = this.pending.shift(), w = new Float32Array(this.W), pk = 0;
+      for (var k = 0; k < this.W; k++) { var v = this.ring[(st + k) % this.RN]; w[k] = v; var av = Math.abs(v); if (av > pk) pk = av; }
+      onWindow(w, pk, st);
+    }
+  };
+  Detector.prototype.setSensitivity = function (s) { // 0..1
+    this.ratio = 8 - 5 * s;                   // 部屋の音の何倍で反応するか
+    this.absMin = 0.01 * Math.pow(0.1, s);    // 0.01〜0.001
+  };
+
+  return {
+    DRUMS: DRUMS, synth: synth, clickSound: clickSound, chirp: chirp,
+    Features: Features, Detector: Detector, dist: dist,
+    prepareClass: prepareClass, classify: classify, closeness: closeness,
+    biq: biq, filt: filt, noise: noise, rng: rng
+  };
+})();
+if (typeof module !== 'undefined') module.exports = ND;
+</script>
+<script type="text/plain" id="wk-src">// AudioWorklet 本体。core.js の後ろにつなげて使う。
+// マイクの音を聞き、叩いた音を判定し、ドラム音とメトロノームをここで直接鳴らす（遅れを最小にするため）。
+
+function DrumEngine(sr, post) {
+  this.sr = sr; this.post = post;
+  this.det = new ND.Detector(sr);
+  this.feat = this.det.feat;
+  this.mode = 'idle';
+  this.classes = [];
+  this.strict = 1; this.gateFrac = 0.12;
+  this.drumVol = 0.9; this.metroVol = 0.6;
+  this.bufs = []; // [ {soft, hard, level} ]
+  for (var i = 0; i < ND.DRUMS.length; i++) {
+    var d = ND.DRUMS[i];
+    this.bufs.push({ soft: ND.synth(d.key, sr, 0), hard: ND.synth(d.key, sr, 1), level: d.level });
+  }
+  this.clickA = ND.clickSound(sr, true); this.clickB = ND.clickSound(sr, false);
+  this.chirpBuf = ND.chirp(sr);
+  this.voices = [];
+  this.metro = { on: false, bpm: 100, beats: 4, next: 0, beat: 0 };
+  this.clock = 0; // 出力したサンプル数（入力の番号と同じ時計）
+  // 出力の大きさの記録（スピーカーの音をマイクが拾ったものを無視するため）
+  this.SUB = 32; this.EN = 2048; this.outEnv = new Float32Array(this.EN); this.outHold = 0; this.outHoldRel = Math.exp(-32 / (0.07 * sr));
+  this.echo = { on: false, delay: 0.09, spread: 0.09, gain: 1.5, margin: 1.5 };
+  this.probe = null;
+  this.lvlT = 0; this.peakIn = 0;
+  var self = this;
+  this.echoFn = function (pos) { return self.echoThr(pos); };
+  this.det.setSensitivity(0.6);
+}
+
+DrumEngine.prototype.msg = function (m) {
+  switch (m.t) {
+    case 'classes':
+      this.classes = m.classes.map(function (c) {
+        return ND.prepareClass({ drum: c.drum, feats: c.feats.map(function (f) { return Float32Array.from(f); }), peaks: c.peaks.slice() });
+      });
+      break;
+    case 'mode': this.mode = m.mode; break;
+    case 'play': this.trigger(m.drum, m.vel == null ? 0.8 : m.vel); break;
+    case 'vol': if (m.drum != null) this.drumVol = m.drum; if (m.metro != null) this.metroVol = m.metro; break;
+    case 'metro':
+      var was = this.metro.on;
+      this.metro.on = !!m.on; this.metro.bpm = m.bpm || this.metro.bpm; this.metro.beats = m.beats || this.metro.beats;
+      if (this.metro.on && !was) { this.metro.next = this.clock + Math.round(this.sr * 0.05); this.metro.beat = 0; }
+      break;
+    case 'sens': this.det.setSensitivity(m.sens); this.strict = m.strict; this.gateFrac = 0.04 + 0.2 * (1 - m.sens); break;
+    case 'echo':
+      this.echo.on = !!m.on;
+      if (m.delay != null) { this.echo.delay = m.delay; this.echo.spread = m.spread != null ? m.spread : 0.025; }
+      if (m.gain != null) this.echo.gain = m.gain;
+      break;
+    case 'probe':
+      this.probe = { at: this.clock + Math.round(this.sr * 0.05), len: Math.round(this.sr * 0.9), rec: null, w: 0, vol: m.vol || 0.35 };
+      break;
+  }
+};
+
+DrumEngine.prototype.trigger = function (drum, vel) {
+  var b = this.bufs[drum]; if (!b) return;
+  var key = ND.DRUMS[drum].key;
+  // 閉じたハイハットで開いたハイハットを止める
+  if (key === 'hhc') for (var i = 0; i < this.voices.length; i++) if (ND.DRUMS[this.voices[i].drum].key === 'hho') this.voices[i].fade = 0.004 * this.sr;
+  if (this.voices.length > 24) this.voices.shift();
+  var g = Math.pow(vel, 1.4) * b.level;
+  this.voices.push({ drum: drum, soft: b.soft, hard: b.hard, mix: Math.min(1, Math.max(0, (vel - 0.2) / 0.75)), g: g, i: 0, fade: 0, fl: 0 });
+};
+
+DrumEngine.prototype.echoThr = function (pos) {
+  if (!this.echo.on) return 0;
+  var a = Math.floor((pos - (this.echo.delay + this.echo.spread) * this.sr) / this.SUB);
+  var b = Math.ceil((pos - (this.echo.delay - this.echo.spread) * this.sr) / this.SUB);
+  var cur = Math.floor(this.clock / this.SUB);
+  if (b > cur) b = cur;
+  var m = 0;
+  for (var k = Math.max(a, cur - this.EN + 1); k <= b; k++) { var v = this.outEnv[((k % this.EN) + this.EN) % this.EN]; if (v > m) m = v; }
+  return m * this.echo.gain * this.echo.margin;
+};
+
+DrumEngine.prototype.onWindow = function (w, pk) {
+  if (this.mode === 'idle' || this.probe) return;
+  var f = this.feat.compute(w);
+  if (this.mode === 'learn') { this.post({ t: 'learn', feats: Array.from(f), peak: pk }); return; }
+  if (!this.classes.length) { this.post({ t: 'reject', reason: 'empty', peak: pk }); return; }
+  var r = ND.classify(this.classes, f, pk, this.strict, this.gateFrac);
+  if (r.ok) { this.trigger(r.drum, r.vel); this.post({ t: 'hit', drum: r.drum, vel: r.vel, sim: r.sim }); }
+  else this.post({ t: 'reject', reason: r.reason, drum: r.cls != null ? this.classes[r.cls].drum : -1, sim: r.sim || 0, peak: pk });
+};
+
+DrumEngine.prototype.process = function (input, out) {
+  var n = out.length, i, self = this;
+  // 1) 出力を作る
+  for (i = 0; i < n; i++) out[i] = 0;
+  for (var v = this.voices.length - 1; v >= 0; v--) {
+    var vo = this.voices[v], L = vo.soft.length, end = false;
+    for (i = 0; i < n; i++) {
+      if (vo.i >= L) { end = true; break; }
+      var s = (vo.soft[vo.i] * (1 - vo.mix) + vo.hard[vo.i] * vo.mix) * vo.g;
+      if (vo.fade) { vo.fl++; var k = 1 - vo.fl / vo.fade; if (k <= 0) { end = true; break; } s *= k; }
+      out[i] += s * this.drumVol; vo.i++;
+    }
+    if (end) this.voices.splice(v, 1);
+  }
+  var M = this.metro;
+  if (M.on) {
+    var per = Math.round(this.sr * 60 / M.bpm);
+    for (i = 0; i < n; i++) {
+      var c = this.clock + i;
+      if (c === M.next) {
+        M.click = M.beat === 0 ? this.clickA : this.clickB; M.ci = 0;
+        this.post({ t: 'beat', beat: M.beat });
+        M.beat = (M.beat + 1) % M.beats; M.next += per;
+      } else if (c > M.next) { M.next = c + per; }
+      if (M.click && M.ci < M.click.length) { out[i] += M.click[M.ci++] * this.metroVol * 0.7; }
+    }
+  }
+  var P = this.probe;
+  if (P) {
+    for (i = 0; i < n; i++) {
+      var pc = this.clock + i - P.at;
+      if (pc >= 0 && pc < this.chirpBuf.length) out[i] += this.chirpBuf[pc] * P.vol;
+    }
+  }
+  for (i = 0; i < n; i++) { var o = out[i]; out[i] = o > 1 ? 1 : (o < -1 ? -1 : o); }
+  // 出力の大きさを記録
+  for (i = 0; i < n; i += this.SUB) {
+    var idx = Math.floor((this.clock + i) / this.SUB) % this.EN;
+    var pkv = 0;
+    for (var j2 = i; j2 < i + this.SUB && j2 < n; j2++) { var av2 = out[j2] < 0 ? -out[j2] : out[j2]; if (av2 > pkv) pkv = av2; }
+    // 出力が急に大きくなった分（＝マイクに返ってきたとき「叩いた」に見える分）を記録
+    this.outEnv[idx] = Math.max(0, pkv - this.outHold * 0.5);
+    this.outHold = Math.max(pkv, this.outHold * this.outHoldRel);
+  }
+  // 2) 入力を聞く
+  if (input) {
+    if (P) {
+      if (!P.rec) P.rec = new Float32Array(P.len);
+      var startRec = P.at; // 確認音を出した時点から録る
+      for (i = 0; i < n; i++) {
+        var rc = this.clock + i - startRec;
+        if (rc >= 0 && rc < P.len) P.rec[rc] = input[i];
+      }
+      if (this.clock + n - startRec >= P.len) {
+        this.post({ t: 'probe', rec: P.rec, chirp: this.chirpBuf, vol: P.vol, sr: this.sr });
+        this.probe = null;
+      }
+    }
+    this.det.process(input, this.echoFn, function (w, pk) { self.onWindow(w, pk); });
+    for (i = 0; i < n; i++) { var a = Math.abs(input[i]); if (a > this.peakIn) this.peakIn = a; }
+  }
+  this.clock += n;
+  this.lvlT += n;
+  if (this.lvlT > this.sr * 0.05) {
+    this.lvlT = 0;
+    this.post({ t: 'lvl', peak: this.peakIn, env: this.det.maxEnv, floor: this.det.floor, thr: this.det.lastThr });
+    this.peakIn = 0; this.det.maxEnv = 0;
+  }
+};
+
+if (typeof AudioWorkletProcessor !== 'undefined') {
+  class NDProc extends AudioWorkletProcessor {
+    constructor() {
+      super();
+      var port = this.port;
+      this.eng = new DrumEngine(sampleRate, function (m) {
+        if (m.t === 'probe') port.postMessage(m, [m.rec.buffer]); else port.postMessage(m);
+      });
+      var eng = this.eng;
+      port.onmessage = function (e) { eng.msg(e.data); };
+      port.postMessage({ t: 'ready', sr: sampleRate });
+    }
+    process(inputs, outputs) {
+      var inp = inputs[0] && inputs[0][0];
+      var out = outputs[0];
+      this.eng.process(inp, out[0]);
+      for (var c = 1; c < out.length; c++) out[c].set(out[0]);
+      return true;
+    }
+  }
+  registerProcessor('nd-proc', NDProc);
+}
+if (typeof module !== 'undefined') module.exports = DrumEngine;
+</script>
+<script>// なんでもドラム: 音の処理の中心（AudioWorklet とテストの両方で使う）
+// 外部ライブラリなし。sr はサンプリング周波数。
+
+var ND = (function () {
+  'use strict';
+
+  // 並び順 = 画面のパッドの順
+  var DRUMS = [
+    { key: 'crash', name: 'クラッシュ', short: 'CR', level: 0.62 },
+    { key: 'ride', name: 'ライド', short: 'RD', level: 0.55 },
+    { key: 'hhc', name: 'ハイハット（閉）', short: 'HH', level: 0.6 },
+    { key: 'hho', name: 'ハイハット（開）', short: 'OH', level: 0.55 },
+    { key: 'tom1', name: 'ハイタム', short: 'T1', level: 0.85 },
+    { key: 'tom2', name: 'フロアタム', short: 'T2', level: 0.9 },
+    { key: 'snare', name: 'スネア', short: 'SN', level: 0.85 },
+    { key: 'kick', name: 'バスドラム', short: 'BD', level: 1.0 }
+  ];
+
+  // ---------- 乱数・フィルター ----------
+  function rng(seed) {
+    var s = (seed >>> 0) || 1;
+    return function () {
+      s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0;
+      return s / 4294967296 * 2 - 1;
+    };
+  }
+
+  function biq(type, f, q, sr) {
+    var w = 2 * Math.PI * Math.min(f, sr * 0.45) / sr, c = Math.cos(w), s = Math.sin(w), a = s / (2 * q);
+    var b0, b1, b2, a0 = 1 + a, a1 = -2 * c, a2 = 1 - a;
+    if (type === 'lp') { b0 = (1 - c) / 2; b1 = 1 - c; b2 = (1 - c) / 2; }
+    else if (type === 'hp') { b0 = (1 + c) / 2; b1 = -(1 + c); b2 = (1 + c) / 2; }
+    else { b0 = a; b1 = 0; b2 = -a; } // bp
+    return [b0 / a0, b1 / a0, b2 / a0, a1 / a0, a2 / a0];
+  }
+
+  function filt(x, co) {
+    var x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+    for (var i = 0; i < x.length; i++) {
+      var v = x[i], y = co[0] * v + co[1] * x1 + co[2] * x2 - co[3] * y1 - co[4] * y2;
+      x2 = x1; x1 = v; y2 = y1; y1 = y; x[i] = y;
+    }
+    return x;
+  }
+
+  // 808風の金属音（矩形波6本）
+  var METAL = [205.3, 304.4, 369.6, 522.7, 540.0, 800.0];
+  function metal(n, sr, scale, seed) {
+    var out = new Float32Array(n), r = rng(seed);
+    for (var k = 0; k < METAL.length; k++) {
+      var f = METAL[k] * scale, ph = (r() + 1) * Math.PI;
+      for (var i = 0; i < n; i++) { ph += 2 * Math.PI * f / sr; out[i] += Math.sin(ph) > 0 ? 1 : -1; }
+    }
+    for (var j = 0; j < n; j++) out[j] /= METAL.length;
+    return out;
+  }
+
+  function noise(n, seed) {
+    var r = rng(seed), o = new Float32Array(n);
+    for (var i = 0; i < n; i++) o[i] = r();
+    return o;
+  }
+
+  function normalize(x, peak) {
+    var m = 0;
+    for (var i = 0; i < x.length; i++) { var a = Math.abs(x[i]); if (a > m) m = a; }
+    if (m > 0) { var g = peak / m; for (var j = 0; j < x.length; j++) x[j] *= g; }
+    // 終わりを滑らかに
+    var fade = Math.min(x.length, 256);
+    for (var k = 0; k < fade; k++) x[x.length - 1 - k] *= k / fade;
+    return x;
+  }
+
+  // ---------- ドラム音の合成 ----------
+  // hard: 0=弱く叩いた音色, 1=強く叩いた音色
+  function synth(key, sr, hard) {
+    var n, i, t, out;
+    var soft = 1 - hard;
+    if (key === 'kick') {
+      n = Math.round(sr * 0.65); out = new Float32Array(n);
+      var ph = 0, ph2 = 0;
+      var click = filt(noise(n, 11), biq('hp', 1500, 0.7, sr));
+      for (i = 0; i < n; i++) {
+        t = i / sr;
+        var f = 47 + (80 + 70 * hard) * Math.exp(-t / 0.032);
+        ph += 2 * Math.PI * f / sr; ph2 += 2 * Math.PI * f * 1.58 / sr;
+        var att = t < 0.0015 ? t / 0.0015 : 1;
+        var body = Math.sin(ph) * Math.exp(-t / 0.3) * att + Math.sin(ph2) * Math.exp(-t / 0.045) * 0.18;
+        var cl = click[i] * Math.exp(-t / 0.0022) * (0.25 + 0.5 * hard);
+        out[i] = Math.tanh((body + cl) * 1.6);
+      }
+      return normalize(out, 0.95);
+    }
+    if (key === 'snare') {
+      n = Math.round(sr * 0.5); out = new Float32Array(n);
+      var nz = filt(filt(noise(n, 22), biq('hp', 900, 0.7, sr)), biq('lp', 5500 + 7000 * hard, 0.7, sr));
+      var nz2 = filt(noise(n, 23), biq('bp', 2600, 1.2, sr));
+      var p1 = 0, p2 = 0;
+      for (i = 0; i < n; i++) {
+        t = i / sr;
+        var bend = 1 + 0.12 * Math.exp(-t / 0.008);
+        p1 += 2 * Math.PI * 182 * bend / sr; p2 += 2 * Math.PI * 331 * bend / sr;
+        var tone = Math.sin(p1) * Math.exp(-t / 0.07) * 0.6 + Math.sin(p2) * Math.exp(-t / 0.045) * 0.35;
+        var wires = (nz[i] * 0.8 + nz2[i] * 0.5) * (Math.exp(-t / 0.13) * 0.8 + Math.exp(-t / 0.02) * 0.6 * hard);
+        out[i] = tone * (0.75 + 0.2 * soft) + wires * (0.7 + 0.35 * hard);
+      }
+      return normalize(out, 0.95);
+    }
+    if (key === 'tom1' || key === 'tom2') {
+      var hi = key === 'tom1';
+      var f0 = hi ? 196 : 104, dec = hi ? 0.38 : 0.6;
+      n = Math.round(sr * (hi ? 0.8 : 1.1)); out = new Float32Array(n);
+      var at = filt(noise(n, hi ? 31 : 32), biq('bp', hi ? 1800 : 1100, 0.9, sr));
+      var q1 = 0, q2 = 0;
+      for (i = 0; i < n; i++) {
+        t = i / sr;
+        var fb = f0 * (1 + (0.18 + 0.12 * hard) * Math.exp(-t / 0.05));
+        q1 += 2 * Math.PI * fb / sr; q2 += 2 * Math.PI * fb * 1.6 / sr;
+        out[i] = Math.sin(q1) * Math.exp(-t / dec) + Math.sin(q2) * Math.exp(-t / (dec * 0.3)) * 0.22 +
+          at[i] * Math.exp(-t / 0.01) * (0.2 + 0.5 * hard);
+        out[i] = Math.tanh(out[i] * 1.3);
+      }
+      return normalize(out, 0.95);
+    }
+    if (key === 'hhc' || key === 'hho') {
+      var open = key === 'hho';
+      n = Math.round(sr * (open ? 0.95 : 0.16)); out = metal(n, sr, 1.0, open ? 41 : 42);
+      var hn = noise(n, open ? 43 : 44);
+      for (i = 0; i < n; i++) out[i] = out[i] * 0.7 + hn[i] * 0.3;
+      filt(out, biq('bp', 10000, 0.8, sr)); filt(out, biq('hp', 6500 - 1500 * hard, 0.7, sr));
+      for (i = 0; i < n; i++) {
+        t = i / sr;
+        var env = open ? (Math.exp(-t / 0.28) * 0.85 + Math.exp(-t / 0.01) * 0.3) : (Math.exp(-t / 0.022) + Math.exp(-t / 0.004) * 0.4 * hard);
+        out[i] *= env;
+      }
+      return normalize(out, 0.9);
+    }
+    if (key === 'crash') {
+      n = Math.round(sr * 2.6); out = metal(n, sr, 1.45, 51);
+      var cn = noise(n, 52), m2 = metal(n, sr, 2.1, 53);
+      for (i = 0; i < n; i++) out[i] = out[i] * 0.45 + m2[i] * 0.3 + cn[i] * 0.45;
+      filt(out, biq('hp', 3000 - 800 * hard, 0.6, sr)); filt(out, biq('lp', 13000, 0.6, sr));
+      for (i = 0; i < n; i++) {
+        t = i / sr;
+        var ce = Math.exp(-t / 0.75) * 0.8 + Math.exp(-t / 0.06) * (0.5 + 0.4 * hard);
+        var sw = 1 + 0.12 * Math.sin(2 * Math.PI * 5.3 * t) * Math.exp(-t / 0.6);
+        out[i] *= ce * sw * (t < 0.001 ? t / 0.001 : 1);
+      }
+      return normalize(out, 0.9);
+    }
+    if (key === 'ride') {
+      n = Math.round(sr * 3.0); out = metal(n, sr, 1.9, 61);
+      var rn = noise(n, 62);
+      for (i = 0; i < n; i++) out[i] = out[i] * 0.4 + rn[i] * 0.25;
+      filt(out, biq('hp', 4500, 0.7, sr));
+      var bell = [612, 1328, 1847, 2774, 3530], bph = [0, 0, 0, 0, 0];
+      var ping = filt(noise(n, 63), biq('bp', 5200, 2, sr));
+      for (i = 0; i < n; i++) {
+        t = i / sr;
+        var b = 0;
+        for (var k = 0; k < bell.length; k++) { bph[k] += 2 * Math.PI * bell[k] / sr; b += Math.sin(bph[k]) / (k + 1.5); }
+        out[i] = out[i] * Math.exp(-t / 1.1) * 0.7 + b * Math.exp(-t / 0.9) * 0.22 + ping[i] * Math.exp(-t / 0.005) * (0.4 + 0.6 * hard);
+      }
+      return normalize(out, 0.85);
+    }
+    return new Float32Array(1);
+  }
+
+  function clickSound(sr, accent) {
+    var n = Math.round(sr * 0.04), o = new Float32Array(n), f = accent ? 1760 : 1175;
+    for (var i = 0; i < n; i++) { var t = i / sr; o[i] = Math.sin(2 * Math.PI * f * t) * Math.exp(-t / 0.008); }
+    return o;
+  }
+
+  // 出力判定用の確認音（1→4kHzの上昇音）
+  function chirp(sr) {
+    var dur = 0.16, n = Math.round(sr * dur), o = new Float32Array(n), ph = 0;
+    for (var i = 0; i < n; i++) {
+      var t = i / sr, f = 1000 + 3000 * (t / dur);
+      ph += 2 * Math.PI * f / sr;
+      o[i] = Math.sin(ph) * Math.sin(Math.PI * i / n);
+    }
+    return o;
+  }
+
+  // ---------- FFT と特徴 ----------
+  function FFT(N) {
+    this.N = N; this.cos = new Float64Array(N / 2); this.sin = new Float64Array(N / 2);
+    for (var i = 0; i < N / 2; i++) { this.cos[i] = Math.cos(2 * Math.PI * i / N); this.sin[i] = -Math.sin(2 * Math.PI * i / N); }
+    this.rev = new Uint32Array(N);
+    var bits = Math.round(Math.log2(N));
+    for (var j = 0; j < N; j++) { var r = 0; for (var b = 0; b < bits; b++) r |= ((j >> b) & 1) << (bits - 1 - b); this.rev[j] = r; }
+    this.re = new Float64Array(N); this.im = new Float64Array(N);
+  }
+  FFT.prototype.power = function (x, out) { // x: 長さN以下
+    var N = this.N, re = this.re, im = this.im, i;
+    for (i = 0; i < N; i++) { re[this.rev[i]] = i < x.length ? x[i] : 0; im[i] = 0; }
+    for (var size = 2; size <= N; size <<= 1) {
+      var half = size >> 1, step = N / size;
+      for (var st = 0; st < N; st += size) {
+        for (var k = 0; k < half; k++) {
+          var c = this.cos[k * step], s = this.sin[k * step];
+          var a = st + k, b = a + half;
+          var tr = re[b] * c - im[b] * s, ti = re[b] * s + im[b] * c;
+          re[b] = re[a] - tr; im[b] = im[a] - ti; re[a] += tr; im[a] += ti;
+        }
+      }
+    }
+    for (i = 0; i <= N / 2; i++) out[i] = re[i] * re[i] + im[i] * im[i];
+    return out;
+  };
+
+  var NB = 24, NT = 4;
+  function Features(sr) {
+    this.sr = sr;
+    this.W = Math.round(sr * 0.0134);          // 解析する長さ（約13ms）
+    var N = 256; while (N < this.W) N <<= 1;
+    if (N < 1024) N = 1024;
+    this.N = N; this.fft = new FFT(N);
+    this.win = new Float32Array(this.W);
+    for (var i = 0; i < this.W; i++) this.win[i] = 0.5 - 0.5 * Math.cos(2 * Math.PI * (i + 0.5) / this.W);
+    this.buf = new Float32Array(this.W); this.pw = new Float64Array(N / 2 + 1);
+    var lo = 60, hi = Math.min(15000, sr * 0.47);
+    this.edges = [];
+    for (var b = 0; b <= NB; b++) this.edges.push(lo * Math.pow(hi / lo, b / NB));
+    this.dim = NB + NT;
+  }
+  Features.prototype.compute = function (x) { // x: 長さW
+    var W = this.W, i, b;
+    for (i = 0; i < W; i++) this.buf[i] = x[i] * this.win[i];
+    var pw = this.fft.power(this.buf, this.pw), df = this.sr / this.N;
+    var f = new Float32Array(this.dim), mean = 0;
+    for (b = 0; b < NB; b++) {
+      var lo = this.edges[b], hi = this.edges[b + 1], e = 0, cnt = 0;
+      var k0 = Math.ceil(lo / df), k1 = Math.floor(hi / df);
+      for (var k = k0; k <= k1 && k < pw.length; k++) { e += pw[k]; cnt++; }
+      if (!cnt) { var kc = Math.round(Math.sqrt(lo * hi) / df); e = pw[Math.min(kc, pw.length - 1)]; cnt = 1; }
+      f[b] = 10 * Math.log10(e / cnt + 1e-14) / 10;
+      mean += f[b];
+    }
+    mean /= NB;
+    for (b = 0; b < NB; b++) f[b] -= mean;
+    // 時間の形（4分割の強さ、いちばん強い所との差）
+    var q = Math.floor(W / NT), mx = -1e9, tv = [];
+    for (var s = 0; s < NT; s++) {
+      var acc = 0;
+      for (i = s * q; i < (s + 1) * q; i++) acc += x[i] * x[i];
+      var db = 10 * Math.log10(acc / q + 1e-14);
+      tv.push(db); if (db > mx) mx = db;
+    }
+    for (s = 0; s < NT; s++) f[NB + s] = Math.max(-3, (tv[s] - mx) / 10) * 0.8;
+    return f;
+  };
+
+  function dist(a, b) {
+    var s = 0;
+    for (var i = 0; i < a.length; i++) { var d = a[i] - b[i]; s += d * d; }
+    return Math.sqrt(s / a.length);
+  }
+
+  // ---------- 聞き分け ----------
+  // classes: [{drum, feats:[Float32Array], peaks:[number]}]
+  function prepareClass(c) {
+    var n = c.feats.length, nn = [];
+    for (var i = 0; i < n; i++) {
+      var m = 1e9;
+      for (var j = 0; j < n; j++) if (i !== j) m = Math.min(m, dist(c.feats[i], c.feats[j]));
+      if (n > 1) nn.push(m);
+    }
+    var spread = nn.length ? nn.reduce(function (a, b) { return a + b; }, 0) / nn.length : 0.15;
+    c.radius = Math.min(1.0, Math.max(0.35, 2.6 * spread + 0.15));
+    var ps = c.peaks.slice().sort(function (a, b) { return a - b; });
+    c.refPeak = ps[Math.floor(ps.length / 2)] || 0.1;
+    c.minPeak = ps[0] || 0.05;
+    return c;
+  }
+
+  // strict: 1=標準, 小さいほど厳しい
+  function classify(classes, f, peak, strict, gateFrac) {
+    var best = -1, d1 = 1e9, d2 = 1e9;
+    for (var i = 0; i < classes.length; i++) {
+      var c = classes[i], d = 1e9;
+      for (var j = 0; j < c.feats.length; j++) d = Math.min(d, dist(f, c.feats[j]));
+      if (d < d1) { d2 = d1; d1 = d; best = i; } else if (d < d2) d2 = d;
+    }
+    if (best < 0) return { ok: false, reason: 'none' };
+    var c0 = classes[best];
+    var lim = c0.radius * strict;
+    var sim = Math.max(0, Math.min(1, 1 - d1 / (lim * 1.6)));
+    if (d1 > lim) return { ok: false, reason: 'far', cls: best, d: d1, lim: lim, sim: sim };
+    if (peak < c0.minPeak * gateFrac) return { ok: false, reason: 'quiet', cls: best, d: d1, lim: lim, sim: sim };
+    var v = 0.75 * Math.pow(peak / c0.refPeak, 0.6);
+    v = Math.max(0.12, Math.min(1, v));
+    return { ok: true, cls: best, drum: c0.drum, d: d1, lim: lim, sim: sim, vel: v };
+  }
+
+  // 2つの物の音がどれくらい近いか（登録時の注意用）
+  function closeness(a, b) {
+    var m = 1e9;
+    for (var i = 0; i < a.feats.length; i++) for (var j = 0; j < b.feats.length; j++) m = Math.min(m, dist(a.feats[i], b.feats[j]));
+    return m / Math.max(a.radius, b.radius); // 1未満なら混ざりやすい
+  }
+
+  // ---------- 叩いた瞬間の検出 ----------
+  // e: 音の大きさ（すぐ上がり、約8msで下がる）
+  // hold: 直前までの大きさ（約70msで下がる）。鳴り続けている音で何度も反応しないよう、これの jump 倍を超えた時だけ反応する
+  // floor: 部屋の静かさ。直近3秒の中で一番静かだった0.1秒の大きさ
+  function Detector(sr) {
+    this.sr = sr; this.SUB = 32;
+    this.feat = new Features(sr);
+    this.W = this.feat.W; this.PRE = 48;
+    this.RN = 8192; this.ring = new Float32Array(this.RN); this.pos = 0;
+    this.hpX = 0; this.hpY = 0; this.hpA = Math.exp(-2 * Math.PI * 40 / sr);
+    this.e = 0; this.rel = Math.exp(-1 / (0.008 * sr));
+    this.hold = 0; this.holdRel = Math.exp(-this.SUB / (0.07 * sr));
+    this.jump = 1.8; this.hh = [0, 0, 0, 0, 0, 0]; // 約4ms前の大きさと比べる（低い音はゆっくり立ち上がるため）
+    this.bucketLen = Math.round(0.1 * sr / this.SUB); this.bAcc = 0; this.bN = 0; this.buckets = [];
+    this.floor = 0.002; this.cool = 0;
+    this.refr = Math.round(sr * 0.05);
+    this.ratio = 8; this.absMin = 0.004;
+    this.pending = [];
+    this.lastThr = 0; this.maxEnv = 0;
+    // 鳴り続けている物の上から叩いた時用: 音色の変化（スペクトルの増え方）でも見る
+    this.FN = 256; this.ffs = new FFT(this.FN); this.fpw = new Float64Array(this.FN / 2 + 1); this.fbuf = new Float32Array(this.FN);
+    this.fwin = new Float32Array(this.FN);
+    for (var i = 0; i < this.FN; i++) this.fwin[i] = 0.5 - 0.5 * Math.cos(2 * Math.PI * (i + 0.5) / this.FN);
+    this.fBands = []; var lo = 180, hi = Math.min(14000, sr * 0.46), NBF = 10;
+    for (var b = 0; b <= NBF; b++) this.fBands.push(Math.round(lo * Math.pow(hi / lo, b / NBF) / (sr / this.FN)));
+    this.fPrev1 = new Float32Array(NBF).fill(-200); this.fPrev2 = new Float32Array(NBF).fill(-200);
+    this.fluxThr = 3.5; this.recentMax = [0, 0, 0, 0]; this.lastFlux = 0;
+  }
+  Detector.prototype.flux = function () {
+    var FN = this.FN, i, b;
+    for (i = 0; i < FN; i++) this.fbuf[i] = this.ring[(this.pos - FN + i + this.RN) % this.RN] * this.fwin[i];
+    var pw = this.ffs.power(this.fbuf, this.fpw), NBF = this.fBands.length - 1, fl = 0, Ls = this.fL || (this.fL = new Float32Array(NBF)), mx = -300;
+    for (b = 0; b < NBF; b++) {
+      var e = 0, k0 = this.fBands[b], k1 = Math.max(k0, this.fBands[b + 1] - 1);
+      for (var k = k0; k <= k1; k++) e += pw[k];
+      Ls[b] = 10 * Math.log10(e / (k1 - k0 + 1) + 1e-12);
+      if (Ls[b] > mx) mx = Ls[b];
+    }
+    for (b = 0; b < NBF; b++) {
+      var L = Ls[b], ref = Math.max(this.fPrev1[b], this.fPrev2[b], mx - 30);
+      var d = L - ref; if (d > 0) fl += Math.min(d, 30);
+      this.fPrev2[b] = this.fPrev1[b]; this.fPrev1[b] = L;
+    }
+    return fl / NBF;
+  };
+  // 直近256サンプルの中で、急に大きくなった所の位置
+  Detector.prototype.attackPos = function () {
+    var C = 16, nC = this.FN / C, m = [], k, best = 0, bi = nC - 1;
+    for (k = 0; k < nC; k++) {
+      var mx = 0;
+      for (var j = 0; j < C; j++) { var v = Math.abs(this.ring[(this.pos - this.FN + k * C + j + this.RN) % this.RN]); if (v > mx) mx = v; }
+      m.push(mx);
+    }
+    for (k = 2; k < nC; k++) { var r = m[k] / (Math.max(m[k - 1], m[k - 2]) + 1e-9); if (r > best) { best = r; bi = k; } }
+    return this.pos - this.FN + bi * C;
+  };
+  Detector.prototype.process = function (input, echoThr, onWindow) {
+    var n = input.length, SUB = this.SUB;
+    for (var i0 = 0; i0 < n; i0 += SUB) {
+      var subMax = 0;
+      for (var i = i0; i < i0 + SUB && i < n; i++) {
+        var x = input[i];
+        var y = this.hpA * (this.hpY + x - this.hpX); this.hpX = x; this.hpY = y;
+        this.ring[this.pos % this.RN] = y; this.pos++;
+        var a = y < 0 ? -y : y;
+        this.e = a > this.e ? a : this.e * this.rel;
+        if (this.e > subMax) subMax = this.e;
+      }
+      // 部屋の静かさ
+      this.bAcc += subMax; this.bN++;
+      if (this.bN >= this.bucketLen) {
+        this.buckets.push(this.bAcc / this.bN); this.bAcc = 0; this.bN = 0;
+        if (this.buckets.length > 30) this.buckets.shift();
+        var mn = 1e9; for (var b = 0; b < this.buckets.length; b++) if (this.buckets[b] < mn) mn = this.buckets[b];
+        this.floor = Math.max(0.00005, mn);
+      }
+      var et = echoThr ? echoThr(this.pos) : 0;
+      var thr = Math.max(this.floor * this.ratio, this.absMin, et, this.hh[0] * this.jump);
+      this.lastThr = thr; if (subMax > this.maxEnv) this.maxEnv = subMax;
+      this.recentMax.shift(); this.recentMax.push(subMax);
+      var fluxOn = false;
+      if (this.pos % 128 === 0 && this.pos >= this.FN) {
+        var fx = this.flux(); this.lastFlux = fx;
+        var lvlThr = Math.max(this.floor * this.ratio, this.absMin, et);
+        var rm = Math.max.apply(null, this.recentMax);
+        fluxOn = fx > this.fluxThr && rm > lvlThr && rm > this.hh[0] * 0.9;
+      }
+      if (this.cool > 0) this.cool -= SUB;
+      else if (subMax > thr) {
+        this.pending.push(this.pos - SUB - this.PRE);
+        this.cool = this.refr;
+      } else if (fluxOn) {
+        this.pending.push(this.attackPos() - this.PRE + 16);
+        this.cool = this.refr;
+      }
+      this.hold = Math.max(subMax, this.hold * this.holdRel);
+      this.hh.shift(); this.hh.push(this.hold);
+    }
+    while (this.pending.length && this.pos >= this.pending[0] + this.W) {
+      var st = this.pending.shift(), w = new Float32Array(this.W), pk = 0;
+      for (var k = 0; k < this.W; k++) { var v = this.ring[(st + k) % this.RN]; w[k] = v; var av = Math.abs(v); if (av > pk) pk = av; }
+      onWindow(w, pk, st);
+    }
+  };
+  Detector.prototype.setSensitivity = function (s) { // 0..1
+    this.ratio = 8 - 5 * s;                   // 部屋の音の何倍で反応するか
+    this.absMin = 0.01 * Math.pow(0.1, s);    // 0.01〜0.001
+  };
+
+  return {
+    DRUMS: DRUMS, synth: synth, clickSound: clickSound, chirp: chirp,
+    Features: Features, Detector: Detector, dist: dist,
+    prepareClass: prepareClass, classify: classify, closeness: closeness,
+    biq: biq, filt: filt, noise: noise, rng: rng
+  };
+})();
+if (typeof module !== 'undefined') module.exports = ND;
+</script>
+<script>// なんでもドラム: 画面と保存、マイク、出力（イヤホン/スピーカー）の判定
+(function () {
+  'use strict';
+  var $ = function (s) { return document.querySelector(s); };
+  var DR = ND.DRUMS;
+  var KEY = 'nandemo-drum-v1';
+  var NEED = 5;
+
+  // ---------- 保存 ----------
+  var S = {
+    objs: {},   // drum番号 -> {name, feats:[[...]], peaks:[...]}
+    set: { sens: 0.6, strict: 1.0, drumVol: 0.9, metroVol: 0.6, bpm: 100, beats: 4, out: 'auto', mic: '' }
+  };
+  try {
+    var raw = localStorage.getItem(KEY);
+    if (raw) { var o = JSON.parse(raw); if (o.objs) S.objs = o.objs; if (o.set) for (var k in o.set) S.set[k] = o.set[k]; }
+  } catch (e) { }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { } }
+
+  // ---------- 音の準備 ----------
+  var ctx = null, node = null, stream = null, src = null, running = false, paused = false;
+  var outState = { mode: 'unknown', delay: 0, gain: 0, measured: false }; // ear | spk | unknown
+  var learn = null; // 登録中 {drum, list:[{feats,peak}], tries}
+
+  function post(m) { if (node) node.port.postMessage(m); }
+
+  function workletURL() {
+    var code = document.getElementById('core-src').textContent + '\n' + document.getElementById('wk-src').textContent;
+    return URL.createObjectURL(new Blob([code], { type: 'application/javascript' }));
+  }
+
+  function setStatus(t, cls) { var el = $('#status'); el.textContent = t; el.className = 'chip ' + (cls || ''); }
+
+  async function openMic() {
+    if (stream) stream.getTracks().forEach(function (t) { t.stop(); });
+    var c = { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 };
+    if (S.set.mic) c.deviceId = { exact: S.set.mic };
+    try { stream = await navigator.mediaDevices.getUserMedia({ audio: c }); }
+    catch (e) {
+      if (S.set.mic) { S.set.mic = ''; delete c.deviceId; stream = await navigator.mediaDevices.getUserMedia({ audio: c }); }
+      else throw e;
+    }
+    var tr = stream.getAudioTracks()[0];
+    tr.onended = function () { setStatus('マイクが止まりました', 'warn'); $('#resume').hidden = false; };
+    if (src) src.disconnect();
+    src = ctx.createMediaStreamSource(stream);
+    src.connect(node);
+    await listMics(tr);
+    return tr;
+  }
+
+  // AirPodsのマイクではなく本体のマイクを選ぶ
+  async function listMics(track) {
+    var sel = $('#mic'), devs = [];
+    try { devs = (await navigator.mediaDevices.enumerateDevices()).filter(function (d) { return d.kind === 'audioinput'; }); } catch (e) { }
+    var cur = track && track.getSettings ? track.getSettings().deviceId : '';
+    sel.innerHTML = '';
+    devs.forEach(function (d, i) {
+      var op = document.createElement('option');
+      op.value = d.deviceId; op.textContent = d.label || ('マイク ' + (i + 1));
+      if (d.deviceId === cur) op.selected = true;
+      sel.appendChild(op);
+    });
+    var lab = track ? track.label : '';
+    $('#micname').textContent = lab || '既定のマイク';
+    if (!S.set.mic && /airpods|bluetooth|headset|beats|buds/i.test(lab)) {
+      var inb = devs.find(function (d) { return /iphone|ipad|内蔵|built-in|internal|macbook/i.test(d.label); });
+      if (inb && inb.deviceId !== cur) {
+        S.set.mic = inb.deviceId; save();
+        toast('イヤホンのマイクではなく本体のマイク（' + inb.label + '）に切り替えました');
+        await openMic();
+      }
+    }
+  }
+
+  async function start() {
+    $('#startbtn').disabled = true;
+    $('#starterr').textContent = '';
+    try {
+      if (navigator.audioSession) { try { navigator.audioSession.type = 'play-and-record'; } catch (e) { } }
+      var AC = window.AudioContext || window.webkitAudioContext;
+      ctx = new AC({ latencyHint: 'interactive' });
+      if (!ctx.audioWorklet) throw new Error('worklet');
+      var url = workletURL();
+      await ctx.audioWorklet.addModule(url);
+      node = new AudioWorkletNode(ctx, 'nd-proc', { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [2] });
+      node.port.onmessage = function (e) { onMsg(e.data); };
+      node.connect(ctx.destination);
+      await ctx.resume();
+      await openMic();
+      sendAll();
+      running = true;
+      $('#start').hidden = true;
+      wake();
+      await checkOutput();
+      setMode();
+      if (!Object.keys(S.objs).length) toast('まず、使いたいドラムの「登録」を押して、物を5回叩いてください');
+    } catch (e) {
+      console.error(e);
+      $('#startbtn').disabled = false;
+      var msg = 'マイクを使えませんでした。';
+      if (e && e.name === 'NotAllowedError') msg = 'マイクの使用が許可されませんでした。設定アプリの Safari（またはブラウザ）でマイクを許可してから、もう一度押してください。';
+      else if (e && e.message === 'worklet') msg = 'このブラウザでは動きません。iPhoneは iOS 15 以降の Safari、パソコンは Chrome か Edge で開いてください。';
+      else if (location.protocol === 'file:') msg = 'ファイルを直接開くとマイクが使えません。https のページとして開いてください。';
+      $('#starterr').textContent = msg;
+    }
+  }
+
+  function sendAll() {
+    post({ t: 'vol', drum: S.set.drumVol, metro: S.set.metroVol });
+    post({ t: 'sens', sens: S.set.sens, strict: S.set.strict });
+    post({ t: 'metro', on: metroOn, bpm: S.set.bpm, beats: S.set.beats });
+    sendClasses();
+  }
+  function sendClasses() {
+    var cl = [];
+    for (var d in S.objs) cl.push({ drum: +d, feats: S.objs[d].feats, peaks: S.objs[d].peaks });
+    post({ t: 'classes', classes: cl });
+  }
+  function setMode() {
+    if (!running) return;
+    var m = learn ? 'learn' : (paused ? 'idle' : 'play');
+    post({ t: 'mode', mode: m });
+    setStatus(learn ? '登録中' : (paused ? '一時停止中' : '聞き取り中'), learn ? 'learn' : (paused ? 'off' : 'on'));
+    $('#pause').textContent = paused ? '再開' : '一時停止';
+    $('#pause').setAttribute('aria-pressed', paused ? 'true' : 'false');
+  }
+
+  // ---------- イヤホンかスピーカーか ----------
+  var probeWait = null;
+  function probe() {
+    return new Promise(function (res) {
+      probeWait = res;
+      post({ t: 'mode', mode: 'idle' });
+      post({ t: 'probe', vol: 0.3 });
+      setTimeout(function () { if (probeWait) { probeWait(null); probeWait = null; } }, 3000);
+    });
+  }
+  function analyzeProbe(m) {
+    var D = 4, rec = m.rec, ch = m.chirp;
+    function dec(x) { var o = new Float32Array(Math.floor(x.length / D)); for (var i = 0; i < o.length; i++) { var s = 0; for (var j = 0; j < D; j++) s += x[i * D + j]; o[i] = s / D; } return o; }
+    var r = dec(rec), c = dec(ch), n = c.length, ce = 0, i, j;
+    for (i = 0; i < n; i++) ce += c[i] * c[i];
+    var best = 0, lag = 0, vals = [];
+    var re = 0; for (i = 0; i < n; i++) re += r[i] * r[i];
+    for (var L = 0; L + n <= r.length; L++) {
+      if (L > 0) { re += r[L + n - 1] * r[L + n - 1] - r[L - 1] * r[L - 1]; }
+      var s = 0; for (j = 0; j < n; j++) s += c[j] * r[L + j];
+      var v = Math.abs(s) / Math.sqrt(ce * Math.max(re, 1e-12));
+      vals.push(v); if (v > best) { best = v; lag = L; }
+    }
+    vals.sort(function (a, b) { return a - b; });
+    var med = vals[Math.floor(vals.length / 2)] || 1e-9;
+    var rms = Math.sqrt(re / n);
+    var seg = 0; for (j = 0; j < n; j++) seg += r[lag + j] * r[lag + j];
+    var gain = Math.sqrt(seg / n) / (Math.sqrt(ce / n) * m.vol + 1e-9);
+    return { heard: best > 0.3 && best > med * 5, ncc: best, delay: lag * D / m.sr, gain: gain };
+  }
+
+  async function checkOutput() {
+    $('#outchip').textContent = '出力を確認中';
+    $('#outchip').className = 'chip';
+    if (S.set.out === 'ear') { applyOut('ear', null); return; }
+    var r = null;
+    for (var k = 0; k < 2 && !r; k++) r = await probe();
+    if (!r) { applyOut(S.set.out === 'spk' ? 'spk' : 'spk', null); toast('出力を確かめられなかったため、スピーカー用の対策をしています'); return; }
+    if (S.set.out === 'spk') { applyOut('spk', r.heard ? r : null); return; }
+    applyOut(r.heard ? 'spk' : 'ear', r.heard ? r : null);
+  }
+  function applyOut(mode, r) {
+    outState.mode = mode;
+    if (mode === 'spk') {
+      if (r) post({ t: 'echo', on: true, measured: true, delay: r.delay, spread: 0.025, gain: Math.max(0.05, r.gain) * 1.2 });
+      else post({ t: 'echo', on: true, delay: 0.1, spread: 0.1, gain: 1.5 });
+    } else post({ t: 'echo', on: false });
+    var chip = $('#outchip');
+    chip.textContent = mode === 'spk' ? 'スピーカー' : 'イヤホン';
+    chip.className = 'chip ' + (mode === 'spk' ? 'spk' : 'ear');
+    $('#outdesc').textContent = mode === 'spk'
+      ? (r ? 'スピーカーから出た音がマイクに ' + Math.round(r.delay * 1000) + 'ms 遅れて届いています。その音には反応しないようにしています。' : 'スピーカー用の対策をしています（自分の音が鳴った直後は反応しにくくなります）。')
+      : 'イヤホンで聞いています。対策を外して、いちばん敏感に反応します。';
+    var lat = ((ctx.baseLatency || 0) + (ctx.outputLatency || 0)) * 1000 + 1000 * (Math.round(ctx.sampleRate * 0.0134) + 128) / ctx.sampleRate;
+    $('#latency').textContent = '叩いてから音が出るまでの目安: 約' + Math.round(lat) + 'ms' + (mode === 'ear' ? '（Bluetoothイヤホンの場合はさらに約150〜200ms）' : '');
+    setMode();
+  }
+
+  // ---------- メッセージ ----------
+  var lastT = 0;
+  function onMsg(m) {
+    if (m.t === 'probe') { var r = analyzeProbe(m); if (probeWait) { probeWait(r); probeWait = null; } return; }
+    if (m.t === 'lvl') { meter(m); return; }
+    if (m.t === 'beat') { beat(m.beat); return; }
+    if (m.t === 'hit') {
+      flash(m.drum, m.vel);
+      var o = S.objs[m.drum];
+      $('#last').textContent = (o && o.name ? o.name : '登録した物') + ' → ' + DR[m.drum].name + '（似ている度 ' + Math.round(m.sim * 100) + '%、強さ ' + Math.round(m.vel * 100) + '）';
+      $('#last').className = 'last ok';
+      return;
+    }
+    if (m.t === 'reject') {
+      var txt;
+      if (m.reason === 'empty') txt = 'まだ何も登録されていません';
+      else if (m.reason === 'quiet') txt = '小さすぎる音を無視しました（' + nameOf(m.drum) + 'に似た音）';
+      else txt = 'どれにも似ていない音を無視しました（いちばん近いのは' + nameOf(m.drum) + '、' + Math.round(m.sim * 100) + '%）';
+      $('#last').textContent = txt; $('#last').className = 'last no';
+      return;
+    }
+    if (m.t === 'learn' && learn) { learnHit(m); return; }
+  }
+  function nameOf(d) { var o = S.objs[d]; return o && o.name ? '「' + o.name + '」' : (d >= 0 ? DR[d].name + 'の物' : '登録した物'); }
+
+  // ---------- 画面: パッド ----------
+  var pads = [];
+  function buildPads() {
+    var g = $('#pads'); g.innerHTML = '';
+    DR.forEach(function (d, i) {
+      var el = document.createElement('div');
+      el.className = 'pad pad-' + d.key; el.setAttribute('role', 'button'); el.tabIndex = 0;
+      el.innerHTML = '<span class="key">' + (i + 1) + '</span><span class="dname"></span><span class="obj"></span><button class="reg" type="button"></button><span class="glow"></span>';
+      el.querySelector('.dname').textContent = d.name;
+      el.addEventListener('pointerdown', function (e) {
+        if (e.target.closest('.reg')) return;
+        if (!running) return;
+        post({ t: 'play', drum: i, vel: 0.8 }); flash(i, 0.8);
+      });
+      el.querySelector('.reg').addEventListener('click', function (e) { e.stopPropagation(); openLearn(i); });
+      g.appendChild(el); pads.push(el);
+    });
+    refreshPads();
+  }
+  function refreshPads() {
+    pads.forEach(function (el, i) {
+      var o = S.objs[i];
+      el.classList.toggle('empty', !o);
+      el.querySelector('.obj').textContent = o ? (o.name || '登録済み') : '未登録';
+      el.querySelector('.reg').textContent = o ? '登録し直す' : '登録';
+    });
+    $('#count').textContent = Object.keys(S.objs).length + ' / 8 登録';
+  }
+  function flash(i, v) {
+    var el = pads[i]; if (!el) return;
+    el.style.setProperty('--v', (0.35 + 0.65 * v).toFixed(2));
+    el.classList.remove('hit'); void el.offsetWidth; el.classList.add('hit');
+  }
+
+  // ---------- 入力の大きさ ----------
+  function db(x) { return 20 * Math.log10(Math.max(x, 1e-5)); }
+  function pct(x) { return Math.max(0, Math.min(100, (db(x) + 70) / 70 * 100)); }
+  function meter(m) {
+    $('#lvl').style.width = pct(m.env).toFixed(1) + '%';
+    $('#thr').style.left = pct(m.thr).toFixed(1) + '%';
+    $('#floor').style.left = pct(m.floor).toFixed(1) + '%';
+    if (learn) { $('#llvl').style.width = pct(m.env).toFixed(1) + '%'; $('#lthr').style.left = pct(m.thr).toFixed(1) + '%'; }
+  }
+
+  // ---------- 登録 ----------
+  function openLearn(i) {
+    if (!running) { toast('先に「はじめる」を押してください'); return; }
+    learn = { drum: i, list: [], tries: 0 };
+    var o = S.objs[i];
+    $('#lname').value = o && o.name ? o.name : '';
+    $('#ltitle').textContent = DR[i].name + 'に使う物を登録';
+    $('#lresult').textContent = ''; $('#lresult').className = 'lresult';
+    $('#lsave').hidden = true; $('#lretry').hidden = true;
+    dots();
+    $('#lmsg').textContent = '物をスティックで' + NEED + '回、少し間をあけて叩いてください。ふだん叩く強さで大丈夫です。';
+    $('#learnsheet').hidden = false;
+    setMode();
+  }
+  function dots() {
+    var d = $('#ldots'); d.innerHTML = '';
+    for (var k = 0; k < NEED; k++) { var s = document.createElement('span'); if (learn && k < learn.list.length) s.className = 'on'; d.appendChild(s); }
+  }
+  function learnHit(m) {
+    if (learn.done) return;
+    learn.tries++;
+    learn.list.push({ feats: m.feats, peak: m.peak });
+    // 他と大きく違う1回（咳や物音）を取り除く
+    if (learn.list.length >= 3) {
+      var L = learn.list, dsum = L.map(function (a) {
+        var ds = L.filter(function (b) { return b !== a; }).map(function (b) { return ND.dist(a.feats, b.feats); }).sort(function (x, y) { return x - y; });
+        return ds[Math.floor(ds.length / 2)];
+      });
+      var sorted = dsum.slice().sort(function (x, y) { return x - y; }), med = sorted[Math.floor(sorted.length / 2)];
+      for (var k = L.length - 1; k >= 0; k--) if (dsum[k] > Math.max(0.45, med * 2.2)) { L.splice(k, 1); $('#lmsg').textContent = '1回だけ違う音が入ったので外しました。続けて叩いてください。'; }
+    }
+    dots();
+    if (learn.list.length >= NEED) finishLearn();
+    else if (learn.tries >= NEED * 3) {
+      learn.done = true;
+      $('#lresult').textContent = '音が毎回ばらばらで登録できませんでした。同じ場所を同じくらいの強さで叩いてみてください。';
+      $('#lresult').className = 'lresult bad'; $('#lretry').hidden = false;
+    }
+  }
+  function finishLearn() {
+    learn.done = true;
+    var L = learn.list.slice(0, NEED);
+    var cand = ND.prepareClass({ drum: learn.drum, feats: L.map(function (x) { return Float32Array.from(x.feats); }), peaks: L.map(function (x) { return x.peak; }) });
+    learn.cand = { feats: L.map(function (x) { return x.feats; }), peaks: L.map(function (x) { return x.peak; }) };
+    var warn = [];
+    for (var d in S.objs) {
+      if (+d === learn.drum) continue;
+      var o = S.objs[d];
+      var pc = ND.prepareClass({ drum: +d, feats: o.feats.map(function (f) { return Float32Array.from(f); }), peaks: o.peaks });
+      if (ND.closeness(cand, pc) < 1.15) warn.push((o.name ? '「' + o.name + '」' : DR[d].name + 'の物') + '（' + DR[d].name + '）');
+    }
+    var r = $('#lresult');
+    if (warn.length) {
+      r.textContent = warn.join('、') + 'と音が近いため、取り違えることがあります。叩く場所や物を変えると安定します。このまま保存もできます。';
+      r.className = 'lresult warn';
+    } else { r.textContent = '登録できました。ほかの物とも聞き分けられそうです。'; r.className = 'lresult good'; }
+    $('#lmsg').textContent = '';
+    $('#lsave').hidden = false; $('#lretry').hidden = false;
+  }
+  function saveLearn() {
+    if (!learn || !learn.cand) return;
+    var name = $('#lname').value.trim().slice(0, 20), d = learn.drum;
+    S.objs[d] = { name: name, feats: learn.cand.feats, peaks: learn.cand.peaks };
+    save(); sendClasses(); closeLearn(); refreshPads();
+    toast((name ? '「' + name + '」' : '物') + 'を' + DR[d].name + 'に登録しました');
+  }
+  function closeLearn() { learn = null; $('#learnsheet').hidden = true; setMode(); }
+
+  // ---------- メトロノーム ----------
+  var metroOn = false;
+  function metroUI() {
+    $('#bpm').textContent = S.set.bpm;
+    $('#bpmr').value = S.set.bpm;
+    $('#beats').value = String(S.set.beats);
+    $('#metro').setAttribute('aria-pressed', metroOn ? 'true' : 'false');
+    $('#metro').textContent = metroOn ? 'メトロノーム 停止' : 'メトロノーム 開始';
+    var b = $('#beatdots'); b.innerHTML = '';
+    for (var k = 0; k < S.set.beats; k++) b.appendChild(document.createElement('span'));
+  }
+  function sendMetro() { post({ t: 'metro', on: metroOn, bpm: S.set.bpm, beats: S.set.beats }); }
+  function beat(k) {
+    var s = $('#beatdots').children;
+    for (var i = 0; i < s.length; i++) s[i].className = i === k ? (k === 0 ? 'on acc' : 'on') : '';
+  }
+  function setBpm(v) { S.set.bpm = Math.max(30, Math.min(260, Math.round(v))); save(); metroUI(); sendMetro(); }
+
+  // ---------- その他 ----------
+  var toastT = 0;
+  function toast(t) { var el = $('#toast'); el.textContent = t; el.hidden = false; clearTimeout(toastT); toastT = setTimeout(function () { el.hidden = true; }, 4200); }
+  var lock = null;
+  async function wake() { try { if (navigator.wakeLock && document.visibilityState === 'visible') lock = await navigator.wakeLock.request('screen'); } catch (e) { } }
+  document.addEventListener('visibilitychange', async function () {
+    if (document.visibilityState !== 'visible' || !running) return;
+    wake();
+    try { await ctx.resume(); } catch (e) { }
+    var tr = stream && stream.getAudioTracks()[0];
+    if (!tr || tr.readyState === 'ended') { try { await openMic(); $('#resume').hidden = true; setMode(); } catch (e) { $('#resume').hidden = false; } }
+  });
+  if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) {
+    navigator.mediaDevices.addEventListener('devicechange', function () {
+      if (!running) return;
+      clearTimeout(window.__dc);
+      window.__dc = setTimeout(async function () {
+        try { await openMic(); } catch (e) { }
+        if (S.set.out === 'auto') { toast('つながっている機器が変わったので、出力を調べ直します'); await checkOutput(); }
+      }, 800);
+    });
+  }
+
+  function bind() {
+    $('#startbtn').addEventListener('click', start);
+    $('#resume').addEventListener('click', async function () { try { await ctx.resume(); await openMic(); $('#resume').hidden = true; setMode(); } catch (e) { toast('マイクを再開できませんでした'); } });
+    $('#pause').addEventListener('click', function () { paused = !paused; setMode(); });
+    $('#lcancel').addEventListener('click', closeLearn);
+    $('#lsave').addEventListener('click', saveLearn);
+    $('#lretry').addEventListener('click', function () { if (learn) openLearn(learn.drum); });
+    $('#ldelete').addEventListener('click', function () {
+      if (!learn) return;
+      if (!S.objs[learn.drum]) { closeLearn(); return; }
+      var d = learn.drum; delete S.objs[d]; save(); sendClasses(); closeLearn(); refreshPads(); toast(DR[d].name + 'の登録を消しました');
+    });
+    $('#metro').addEventListener('click', function () { if (!running) { toast('先に「はじめる」を押してください'); return; } metroOn = !metroOn; metroUI(); sendMetro(); if (!metroOn) beat(-1); });
+    $('#bpmdown').addEventListener('click', function () { setBpm(S.set.bpm - 1); });
+    $('#bpmup').addEventListener('click', function () { setBpm(S.set.bpm + 1); });
+    $('#bpmr').addEventListener('input', function (e) { setBpm(+e.target.value); });
+    $('#beats').addEventListener('change', function (e) { S.set.beats = +e.target.value; save(); metroUI(); sendMetro(); });
+    var tapT = [];
+    $('#tap').addEventListener('click', function () {
+      var now = performance.now(); tapT = tapT.filter(function (t) { return now - t < 2500; }); tapT.push(now);
+      if (tapT.length >= 3) { var d = (tapT[tapT.length - 1] - tapT[0]) / (tapT.length - 1); setBpm(60000 / d); }
+    });
+    function slider(id, key, fn, fmt) {
+      var el = $('#' + id), out = $('#' + id + 'v');
+      el.value = S.set[key]; out.textContent = fmt(S.set[key]);
+      el.addEventListener('input', function () { S.set[key] = +el.value; out.textContent = fmt(S.set[key]); save(); fn(); });
+    }
+    var pctf = function (v) { return Math.round(v * 100) + '%'; };
+    slider('dvol', 'drumVol', function () { post({ t: 'vol', drum: S.set.drumVol }); }, pctf);
+    slider('mvol', 'metroVol', function () { post({ t: 'vol', metro: S.set.metroVol }); }, pctf);
+    slider('sens', 'sens', function () { post({ t: 'sens', sens: S.set.sens, strict: S.set.strict }); }, function (v) { return v < 0.35 ? '低い' : v < 0.75 ? 'ふつう' : '高い'; });
+    slider('strict', 'strict', function () { post({ t: 'sens', sens: S.set.sens, strict: S.set.strict }); }, function (v) { return v < 0.85 ? '厳しい' : v < 1.2 ? 'ふつう' : 'ゆるい'; });
+    $('#mic').addEventListener('change', async function (e) { S.set.mic = e.target.value; save(); try { await openMic(); toast('マイクを切り替えました。登録は今のマイクで録り直すと安定します'); } catch (er) { toast('そのマイクは使えませんでした'); } });
+    document.querySelectorAll('input[name="outmode"]').forEach(function (r) {
+      r.checked = r.value === S.set.out;
+      r.addEventListener('change', function () { S.set.out = r.value; save(); if (running) checkOutput(); });
+    });
+    $('#recheck').addEventListener('click', function () { if (running) checkOutput(); });
+    $('#settingsbtn').addEventListener('click', function () { $('#settings').hidden = false; });
+    $('#settingsclose').addEventListener('click', function () { $('#settings').hidden = true; });
+    $('#wipe').addEventListener('click', function () { $('#wipeconfirm').hidden = false; });
+    $('#wipeno').addEventListener('click', function () { $('#wipeconfirm').hidden = true; });
+    $('#wipeyes').addEventListener('click', function () { S.objs = {}; save(); sendClasses(); refreshPads(); $('#wipeconfirm').hidden = true; toast('登録を全部消しました'); });
+    document.addEventListener('keydown', function (e) {
+      if (e.target.closest('input, select, textarea')) return;
+      var n = parseInt(e.key, 10);
+      if (n >= 1 && n <= 8 && running) { post({ t: 'play', drum: n - 1, vel: 0.85 }); flash(n - 1, 0.85); e.preventDefault(); }
+      else if (e.code === 'Space' && running && !learn) { paused = !paused; setMode(); e.preventDefault(); }
+      else if (e.key === 'Escape') { if (learn) closeLearn(); $('#settings').hidden = true; }
+    });
+  }
+
+  buildPads(); metroUI(); bind();
+  if (!window.isSecureContext || !navigator.mediaDevices) {
+    $('#starterr').textContent = location.protocol === 'file:' ? 'ファイルを直接開くとマイクが使えません。https のページとして開いてください。' : 'このページではマイクが使えません（https で開いてください）。';
+  }
+  window.__drum = { S: S, post: post, get node() { return node; }, get out() { return outState; }, analyzeProbe: analyzeProbe };
+})();
+</script>
+</body>
+</html>
